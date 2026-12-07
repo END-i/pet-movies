@@ -3,6 +3,7 @@ import { makeImageUrl, tmdbRequest, TMDB_DEBUG } from '../../lib/tmdb';
 import { createTtlCache } from '../../lib/cache';
 import type { CatalogItem, MediaType } from '../../lib/types';
 import {
+  allCategoryMedia,
   clampLimit,
   excludeCountries,
   mergeCatalogResults,
@@ -276,63 +277,30 @@ export const GET: APIRoute = async ({ url }) => {
     const excludedCountries = parseExcludedCountries(url.searchParams.get('excludedCountries'));
     const hiddenGenres = parseHiddenGenres(url.searchParams.get('hideGenres'));
 
+    const shared = {
+      page,
+      query,
+      sortBy,
+      year,
+      minRating,
+      minVotes,
+      keyword,
+      ageRating,
+      releaseDateGte,
+      releaseDateLte,
+      includeCountry,
+      hiddenGenres,
+      language
+    };
+    // «Усе» has no genre picker: genre ids differ between movies and series.
     const loaded =
       category === 'all'
-        ? await Promise.all([
-            loadByConfig({
-              categoryConfig: CATEGORY_TO_CONFIG.movie,
-              page,
-              query,
-              sortBy,
-              year,
-              minRating,
-              minVotes,
-              genre: '',
-              keyword,
-              ageRating,
-              releaseDateGte,
-              releaseDateLte,
-              includeCountry,
-              hiddenGenres,
-              language
-            }),
-            loadByConfig({
-              categoryConfig: CATEGORY_TO_CONFIG.tv,
-              page,
-              query,
-              sortBy,
-              year,
-              minRating,
-              minVotes,
-              genre: '',
-              keyword,
-              ageRating,
-              releaseDateGte,
-              releaseDateLte,
-              includeCountry,
-              hiddenGenres,
-              language
-            })
-          ])
-        : [
-            await loadByConfig({
-              categoryConfig,
-              page,
-              query,
-              sortBy,
-              year,
-              minRating,
-              minVotes,
-              genre,
-              keyword,
-              ageRating,
-              releaseDateGte,
-              releaseDateLte,
-              includeCountry,
-              hiddenGenres,
-              language
-            })
-          ];
+        ? await Promise.all(
+            allCategoryMedia(sortBy).map((mediaType) =>
+              loadByConfig({ ...shared, categoryConfig: CATEGORY_TO_CONFIG[mediaType], genre: '' })
+            )
+          )
+        : [await loadByConfig({ ...shared, categoryConfig, genre })];
 
     const mergedResults = mergeCatalogResults(
       loaded.flatMap((payload) => payload.results),

@@ -250,6 +250,10 @@ const fr: Record<string, string> = {
   'By title (A–Z)': 'Par titre (A–Z)',
   'Most votes': 'Le plus de votes',
   'Top box office (movies)': 'Meilleures recettes (films)',
+  'In “All” box office lists movies only: series have none':
+    'Dans « Tout », le box-office ne montre que des films : les séries n’en ont pas',
+  'Series have no box office: they are ordered by votes':
+    'Les séries n’ont pas de box-office : elles sont triées par votes',
   'With a text search only the page of results is sorted':
     'Avec une recherche par texte, seule la page de résultats est triée',
   Theme: 'Thème',

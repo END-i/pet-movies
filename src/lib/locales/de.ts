@@ -250,6 +250,10 @@ const de: Record<string, string> = {
   'By title (A–Z)': 'Nach Titel (A–Z)',
   'Most votes': 'Meiste Stimmen',
   'Top box office (movies)': 'Umsatzstärkste (Filme)',
+  'In “All” box office lists movies only: series have none':
+    'In „Alle“ zeigt das Einspielergebnis nur Filme: Serien haben keins',
+  'Series have no box office: they are ordered by votes':
+    'Serien haben kein Einspielergebnis: sie sind nach Stimmen sortiert',
   'With a text search only the page of results is sorted':
     'Bei einer Textsuche wird nur die Ergebnisseite sortiert',
   Theme: 'Thema',

@@ -19,24 +19,35 @@ export function normalizeSort(sortBy: string, mediaType: MediaType): string {
   }
   if (sortBy.startsWith('title.')) return sortBy.replace('title', 'name');
   // Series have no box office: the most voted come first instead.
-  if (sortBy.startsWith('revenue.')) return 'vote_count.desc';
+  if (isRevenueSort(sortBy)) return 'vote_count.desc';
   return sortBy;
+}
+
+/** Box office exists for movies only. */
+export function isRevenueSort(sortBy: string): boolean {
+  return sortBy.startsWith('revenue.');
+}
+
+/**
+ * Which TMDB lists «Усе» reads for a sort. Series have no box office, so a box office
+ * list is movies only: mixing in series by votes made the order not about money at all.
+ */
+export function allCategoryMedia(sortBy: string): MediaType[] {
+  return isRevenueSort(sortBy) ? ['movie'] : ['movie', 'tv'];
 }
 
 /** Merges movie + TV results into one list ordered like the requested TMDB sort. */
 export function mergeCatalogResults(items: CatalogItem[], sortBy: string): CatalogItem[] {
   const sorted = [...items];
+  // Box office is not in the list items, but the list is movies only and TMDB already ordered it.
+  if (isRevenueSort(sortBy)) return sorted;
 
   if (sortBy.includes('vote_average')) {
     sorted.sort((left, right) => right.voteAverage - left.voteAverage);
   } else if (sortBy.startsWith('title.')) {
     sorted.sort((left, right) => left.title.localeCompare(right.title));
-  } else if (
-    sortBy.includes('popularity') ||
-    sortBy.includes('vote_count') ||
-    sortBy.includes('revenue')
-  ) {
-    // Popularity and box office are not in the list items: the vote count is the closest order.
+  } else if (sortBy.includes('popularity') || sortBy.includes('vote_count')) {
+    // Popularity is not in the list items: the vote count is the closest order.
     sorted.sort((left, right) => right.voteCount - left.voteCount);
   } else if (sortBy.endsWith('.asc')) {
     sorted.sort((left, right) => left.year.localeCompare(right.year));

@@ -253,6 +253,29 @@ test('favorites: categories are created with + and deleted with the trash icon',
   await expect(page.getByRole('button', { name: /Видалити категорію/ })).toHaveCount(0);
 });
 
+test('box office in «Усе» says it lists movies only', async ({ page }) => {
+  const { discoverRequests } = await mockApi(page);
+  await gotoHydrated(page, '/');
+
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Фільтри' });
+  await sheet.getByLabel('Категорія').selectOption({ label: 'Усе' });
+  await sheet.getByLabel('Сортування').selectOption('revenue.desc');
+  await expect(
+    sheet.getByText('У «Усе» за касою — лише фільми: у серіалів її немає')
+  ).toBeVisible();
+
+  await sheet.getByLabel('Категорія').selectOption({ label: 'Серіали' });
+  await expect(
+    sheet.getByText('У серіалів немає каси: вони йдуть за кількістю голосів')
+  ).toBeVisible();
+
+  await sheet.getByLabel('Категорія').selectOption({ label: 'Фільми' });
+  await expect(sheet.getByText(/за касою|немає каси/)).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Показати' }).click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('sortBy')).toBe('revenue.desc');
+});
+
 test('hidden genres are remembered and sent with every search', async ({ page }) => {
   const { discoverRequests } = await mockApi(page);
   await gotoHydrated(page, '/');

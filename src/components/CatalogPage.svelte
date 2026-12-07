@@ -757,6 +757,23 @@
             >{tr(locale, 'Найкасовіші (фільми)', 'Top box office (movies)')}</option
           >
         </select>
+        {#if sortBy === 'revenue.desc' && category === 'all'}
+          <small class="hint"
+            >{tr(
+              locale,
+              'У «Усе» за касою — лише фільми: у серіалів її немає',
+              'In “All” box office lists movies only: series have none'
+            )}</small
+          >
+        {:else if sortBy === 'revenue.desc' && category === 'tv'}
+          <small class="hint"
+            >{tr(
+              locale,
+              'У серіалів немає каси: вони йдуть за кількістю голосів',
+              'Series have no box office: they are ordered by votes'
+            )}</small
+          >
+        {/if}
         {#if query.trim()}
           <!-- TMDB text search takes no sort: only the page of results on screen is reordered. -->
           <small class="hint"

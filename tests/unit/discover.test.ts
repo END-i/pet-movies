@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allCategoryMedia,
   clampLimit,
   excludeCountries,
+  isRevenueSort,
   mergeCatalogResults,
   normalizeSort,
   parseExcludedCountries
@@ -39,6 +41,19 @@ describe('normalizeSort', () => {
   });
 });
 
+describe('allCategoryMedia', () => {
+  it('reads movies and series, but only movies for box office', () => {
+    expect(allCategoryMedia('popularity.desc')).toEqual(['movie', 'tv']);
+    expect(allCategoryMedia('vote_count.desc')).toEqual(['movie', 'tv']);
+    expect(allCategoryMedia('revenue.desc')).toEqual(['movie']);
+  });
+
+  it('knows which sort is box office', () => {
+    expect(isRevenueSort('revenue.desc')).toBe(true);
+    expect(isRevenueSort('vote_count.desc')).toBe(false);
+  });
+});
+
 describe('mergeCatalogResults', () => {
   const items = [
     item(1, { year: '2001', voteAverage: 6, voteCount: 50 }),
@@ -50,7 +65,10 @@ describe('mergeCatalogResults', () => {
     const named = [item(1, { title: 'Яблуко' }), item(2, { title: 'Апельсин' })];
     expect(mergeCatalogResults(named, 'title.asc').map((i) => i.id)).toEqual([2, 1]);
     expect(mergeCatalogResults(items, 'vote_count.desc').map((i) => i.id)).toEqual([3, 1, 2]);
-    expect(mergeCatalogResults(items, 'revenue.desc').map((i) => i.id)).toEqual([3, 1, 2]);
+  });
+
+  it('keeps the TMDB box office order instead of sorting by votes', () => {
+    expect(mergeCatalogResults(items, 'revenue.desc').map((i) => i.id)).toEqual([1, 2, 3]);
   });
 
   it('sorts by rating, popularity, newest and oldest', () => {

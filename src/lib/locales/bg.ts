@@ -250,6 +250,10 @@ const bg: Record<string, string> = {
   'By title (A–Z)': 'По заглавие (А–Я)',
   'Most votes': 'Най-много гласове',
   'Top box office (movies)': 'Най-касови (филми)',
+  'In “All” box office lists movies only: series have none':
+    'В „Всички“ по приходи се показват само филми: сериалите нямат такива',
+  'Series have no box office: they are ordered by votes':
+    'Сериалите нямат приходи от боксофиса: подредени са по гласове',
   'With a text search only the page of results is sorted':
     'При търсене по текст се подрежда само страницата с резултати',
   Theme: 'Тема',

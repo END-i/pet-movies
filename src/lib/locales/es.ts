@@ -250,6 +250,10 @@ const es: Record<string, string> = {
   'By title (A–Z)': 'Por título (A–Z)',
   'Most votes': 'Más votos',
   'Top box office (movies)': 'Más taquilleras (películas)',
+  'In “All” box office lists movies only: series have none':
+    'En «Todo» la taquilla muestra solo películas: las series no tienen',
+  'Series have no box office: they are ordered by votes':
+    'Las series no tienen taquilla: se ordenan por votos',
   'With a text search only the page of results is sorted':
     'Con una búsqueda de texto solo se ordena la página de resultados',
   Theme: 'Tema',
