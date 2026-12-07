@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keywordLabel, TRANSLATED_KEYWORDS } from '../../src/lib/keywords';
+import { keywordLabel, keywordsLabel, TRANSLATED_KEYWORDS } from '../../src/lib/keywords';
 
 describe('keywordLabel', () => {
   it('translates common TMDB tags in every interface language', () => {
@@ -19,5 +19,14 @@ describe('keywordLabel', () => {
 
   it('covers the most common tags', () => {
     expect(TRANSLATED_KEYWORDS).toBeGreaterThan(130);
+  });
+});
+
+describe('keywordsLabel', () => {
+  it('translates each tag of a several-tag search', () => {
+    expect(keywordsLabel('time travel + heist gone wrong', 'uk')).toBe(
+      'подорож у часі + heist gone wrong'
+    );
+    expect(keywordsLabel('time travel', 'en')).toBe('time travel');
   });
 });

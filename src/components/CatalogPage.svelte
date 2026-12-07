@@ -5,6 +5,7 @@
   import MovieCard from './MovieCard.svelte';
   import SearchSuggest from './SearchSuggest.svelte';
   import EmptyState from './EmptyState.svelte';
+  import HScroll from './HScroll.svelte';
   import {
     hiddenGenres,
     initializePreferences,
@@ -13,8 +14,8 @@
   } from '../lib/preferences';
   import { TRANSLATION_LANGUAGES } from '../lib/translations';
   import { HIDEABLE_GENRES } from '../lib/genres';
-  import { intlLocale, tr } from '../lib/i18n';
-  import { keywordLabel } from '../lib/keywords';
+  import { intlLocale, tr, trf } from '../lib/i18n';
+  import { keywordsLabel } from '../lib/keywords';
   import { AGE_STEPS } from '../lib/ageRating';
   import { buildPaginationTokens } from '../lib/pagination';
   import {
@@ -97,6 +98,12 @@
   let paginationTokens = $derived(buildPaginationTokens(page, totalPages));
   let activeFilterCount = $derived(countActiveFilters(currentFilters(), $hiddenGenres.length));
   let locale = $derived($localeMode);
+  // The theme or tag the list is limited to, as the chip and the filters sheet name it.
+  let themeLabel = $derived.by(() => {
+    const theme = findTheme(keyword);
+    if (theme) return tr(locale, theme.uk, theme.en);
+    return keywordName ? keywordsLabel(keywordName, locale) : keyword ? `#${keyword}` : '';
+  });
 
   function resetResults() {
     results = [];
@@ -144,8 +151,10 @@
     keywordName = next.keywordName;
   }
 
+  /** "Reset" clears everything the sheet holds, hidden genres too (owner, 07.12.2026). */
   function resetFilters() {
     setFilters(clearedFilters());
+    hiddenGenres.set([]);
     showFilters = false;
     resetResults();
     void fetchData(1);
@@ -511,7 +520,7 @@
   <div class="chips themes" role="group" aria-label={tr(locale, 'Теми', 'Themes')}>
     {#if keyword && !findTheme(keyword)}
       <button type="button" class="chip" aria-pressed="true" onclick={() => applyKeyword(keyword)}>
-        {keywordName ? keywordLabel(keywordName, locale) : `#${keyword}`}
+        {themeLabel}
         <span aria-hidden="true">×</span>
       </button>
     {/if}
@@ -530,7 +539,7 @@
   {#if people.length && query.trim()}
     <section class="people" aria-labelledby="people-title">
       <h2 id="people-title" class="section-title">{tr(locale, 'Люди', 'People')}</h2>
-      <div class="h-scroll">
+      <HScroll {locale} class="people-row">
         {#each people as person (person.id)}
           <a class="person" href={`/person/${person.id}`}>
             <img
@@ -551,7 +560,7 @@
             </small>
           </a>
         {/each}
-      </div>
+      </HScroll>
     </section>
   {/if}
 
@@ -705,6 +714,27 @@
         </select>
       </label>
 
+      {#if keyword}
+        <div class="theme-row">
+          <span class="theme-label">{tr(locale, 'Тема', 'Theme')}</span>
+          <button
+            type="button"
+            class="chip"
+            aria-pressed="true"
+            aria-label={trf(locale, 'Прибрати тему «{name}»', 'Remove the theme “{name}”', {
+              name: themeLabel
+            })}
+            onclick={() => {
+              keyword = '';
+              keywordName = '';
+            }}
+          >
+            {themeLabel}
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      {/if}
+
       <label>
         {tr(locale, 'Жанр', 'Genre')}
         <select class="input" bind:value={genre} disabled={category === 'all'}>
@@ -810,6 +840,7 @@
             inputmode="numeric"
             min="1900"
             max="2100"
+            placeholder={tr(locale, 'Будь-який', 'Any')}
             bind:value={year}
           />
         </label>
@@ -1123,6 +1154,18 @@
     gap: 12px;
   }
 
+  .theme-row {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+  }
+
+  .theme-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
   .hidden-genres {
     margin: 0;
     padding: 0;
@@ -1209,7 +1252,7 @@
     margin: 0 0 8px;
   }
 
-  .people .h-scroll {
+  .people :global(.people-row .h-scroll) {
     grid-auto-columns: 96px;
   }
 

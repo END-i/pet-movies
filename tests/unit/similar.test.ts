@@ -137,11 +137,25 @@ describe('rankByKeywordOverlap', () => {
       'time travel',
       'paradox'
     ]);
+    // "All titles with these tags": the tags of the closest title, in the source's order.
+    expect(ranked.all).toEqual(
+      source.map((keyword) => ({ ...keyword, name: keyword.name.trim() }))
+    );
+  });
+
+  it('the all-tags link holds at most five tags', () => {
+    const many = Array.from({ length: 7 }, (_, index) => ({ id: index + 1, name: `tag ${index}` }));
+    const ranked = rankByKeywordOverlap(
+      [item({ id: 10 })],
+      new Map([[10, [1, 2, 3, 4, 5, 6, 7]]]),
+      many
+    );
+    expect(ranked.all.map((keyword) => keyword.id)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('returns nothing when no title shares enough keywords', () => {
     const ranked = rankByKeywordOverlap([item({ id: 10 })], new Map([[10, [1]]]), source);
-    expect(ranked).toEqual({ items: [], keywords: [] });
+    expect(ranked).toEqual({ items: [], keywords: [], all: [] });
   });
 });
 

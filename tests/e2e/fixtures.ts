@@ -92,7 +92,17 @@ export const similarTitles = {
       poster: null,
       voteAverage: 0,
       release: { status: 'upcoming', date: '2027-03-01' }
-    }
+    },
+    // Enough titles for the row to go past the screen (arrows).
+    ...Array.from({ length: 6 }, (_, index) => ({
+      id: 3000 + index,
+      mediaType: 'movie',
+      title: `Схожий фільм ${index + 1}`,
+      year: '2010',
+      poster: null,
+      voteAverage: 6.5,
+      release: { status: 'online' }
+    }))
   ],
   topic: {
     keywords: [
@@ -109,6 +119,10 @@ export const similarTitles = {
         voteAverage: 7,
         release: { status: 'online' }
       }
+    ],
+    all: [
+      { id: 4565, name: 'dystopia' },
+      { id: 4366, name: 'simulated reality' }
     ]
   },
   collection: {

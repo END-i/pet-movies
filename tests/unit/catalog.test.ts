@@ -3,6 +3,7 @@ import {
   clearedFilters,
   countActiveFilters,
   defaultFilters,
+  DEFAULT_MIN_VOTES,
   linkBaseFilters,
   filtersFromParams,
   filtersToParams,
@@ -11,7 +12,8 @@ import {
   keywordFilters,
   presetFilters,
   releaseRange,
-  shareableSearch
+  shareableSearch,
+  tagsLink
 } from '../../src/lib/catalog';
 
 const today = new Date('2026-10-28T12:00:00Z');
@@ -126,8 +128,28 @@ describe('catalog URL', () => {
     // Not limited to the default recent period.
     expect(restored.filters.releasePeriod).toBe('all');
     expect(restored.filters.releaseDateGte).toBe('');
-    const bad = filtersFromParams(new URLSearchParams('keyword=1,2'), defaultFilters(today), today);
+    const bad = filtersFromParams(
+      new URLSearchParams('keyword=1,,2'),
+      defaultFilters(today),
+      today
+    );
     expect(bad.filters.keyword).toBe('');
+    const tooMany = filtersFromParams(
+      new URLSearchParams('keyword=1,2,3,4,5,6'),
+      defaultFilters(today),
+      today
+    );
+    expect(tooMany.filters.keyword).toBe('');
+  });
+
+  it('reads several tags from a "same tags" link from a title page', () => {
+    const restored = filtersFromParams(
+      new URLSearchParams({ keyword: '1453,11469', keywordName: 'amnesia + memory loss' }),
+      linkBaseFilters(today),
+      today
+    );
+    expect(restored.filters.keyword).toBe('1453,11469');
+    expect(restored.filters.keywordName).toBe('amnesia + memory loss');
   });
 });
 
@@ -151,9 +173,51 @@ describe('themes', () => {
     );
   });
 
+  it('a theme picked over a preset drops the preset filters (Family, then Heists)', () => {
+    const family = presetFilters(defaultFilters(today), 'family', today);
+    const heists = keywordFilters(family, '10051', '', today);
+    expect(heists).toMatchObject({
+      keyword: '10051',
+      preset: '',
+      category: 'all',
+      genre: '',
+      ageRating: '',
+      minRating: '',
+      minVotes: DEFAULT_MIN_VOTES
+    });
+    expect(countActiveFilters(heists, 0)).toBe(0);
+  });
+
+  it('a theme keeps filters the viewer set by hand', () => {
+    const own = { ...clearedFilters(today), category: 'tv' as const, genre: '35', ageRating: '12' };
+    expect(keywordFilters(own, '10051', '', today)).toMatchObject({
+      category: 'tv',
+      genre: '35',
+      ageRating: '12',
+      keyword: '10051'
+    });
+  });
+
   it('a preset leaves the theme', () => {
     const themed = keywordFilters(defaultFilters(today), '4379');
     expect(presetFilters(themed, 'new', today).keyword).toBe('');
+  });
+
+  it('links to titles with all the tags, read back as the same search', () => {
+    const link = tagsLink([
+      { id: 1453, name: 'amnesia' },
+      { id: 11469, name: 'memory loss' }
+    ]);
+    const restored = filtersFromParams(
+      new URL(link, 'https://example.test').searchParams,
+      linkBaseFilters(today),
+      today
+    );
+    expect(restored.filters).toMatchObject({
+      keyword: '1453,11469',
+      keywordName: 'amnesia + memory loss',
+      releasePeriod: 'all'
+    });
   });
 
   it('finds a theme by keyword', () => {

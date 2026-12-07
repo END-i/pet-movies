@@ -23,7 +23,9 @@
     translationLanguage
   } from '../lib/translations';
   import { intlLocale, tr, trf } from '../lib/i18n';
-  import { keywordLabel } from '../lib/keywords';
+  import { keywordLabel, keywordsLabel } from '../lib/keywords';
+  import { KEYWORD_NAME_SEPARATOR, tagsLink } from '../lib/catalog';
+  import HScroll from './HScroll.svelte';
   import { POSTER_SIZES, posterSrcset } from '../lib/images';
   import type { MovieDetails } from '../lib/types';
   import type { SeriesGroup, SimilarItem, SimilarPayload } from '../lib/similar';
@@ -53,12 +55,6 @@
 
   let locale = $derived($localeMode);
 
-  /** Scrolls a series row so the open title is in view (the row itself, not the page). */
-  function centerCurrent(node: HTMLElement) {
-    const current = node.querySelector<HTMLElement>('[aria-current="page"]');
-    if (current)
-      node.scrollLeft = current.offsetLeft - (node.clientWidth - current.clientWidth) / 2;
-  }
   let showOriginal = $derived(details?.originalTitle && details.originalTitle !== details.title);
   let dateLocale = $derived(intlLocale(locale));
 
@@ -522,7 +518,7 @@
       {#if details.actors.length}
         <section>
           <h2 class="section-title">{tr(locale, 'Актори', 'Cast')}</h2>
-          <div class="h-scroll">
+          <HScroll {locale}>
             {#each details.actors as actor (actor.id)}
               <a class="actor" href={`/person/${actor.id}`}>
                 <img
@@ -536,7 +532,7 @@
                 {#if actor.character}<small>{actor.character}</small>{/if}
               </a>
             {/each}
-          </div>
+          </HScroll>
         </section>
       {/if}
 
@@ -563,11 +559,11 @@
           <h2 class="section-title" id="recommended-title">
             {tr(locale, 'Рекомендуємо', 'Recommended')}
           </h2>
-          <div class="h-scroll">
+          <HScroll {locale}>
             {#each similar.recommended as item (item.id)}
               {@render similarTile(item)}
             {/each}
-          </div>
+          </HScroll>
         </section>
       {/if}
 
@@ -585,11 +581,21 @@
               >
             {/each}
           </p>
-          <div class="h-scroll">
+          <HScroll {locale}>
             {#each similar.topic.items as item (item.id)}
               {@render similarTile(item)}
             {/each}
-          </div>
+          </HScroll>
+          {#if similar.topic.all.length}
+            <a class="btn all-tags" href={tagsLink(similar.topic.all)}>
+              {trf(locale, 'Усі фільми з тегами: {names}', 'All titles tagged: {names}', {
+                names: keywordsLabel(
+                  similar.topic.all.map((keyword) => keyword.name).join(KEYWORD_NAME_SEPARATOR),
+                  locale
+                )
+              })}
+            </a>
+          {/if}
         </section>
       {/if}
     </div>
@@ -626,11 +632,11 @@
   <section aria-labelledby={titleId}>
     <h2 class="section-title" id={titleId}>{title}</h2>
     <p class="topic-keywords">{tr(locale, 'У порядку виходу', 'In release order')}</p>
-    <div class="h-scroll" use:centerCurrent>
+    <HScroll {locale} centerCurrent>
       {#each group.items as item (item.id)}
         {@render similarTile(item)}
       {/each}
-    </div>
+    </HScroll>
   </section>
 {/snippet}
 
@@ -1025,6 +1031,14 @@
     margin: -6px 0 10px;
     color: var(--muted);
     font-size: 0.82rem;
+  }
+
+  .all-tags {
+    margin-top: 10px;
+    justify-self: start;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
   }
 
   .topic-keywords a {

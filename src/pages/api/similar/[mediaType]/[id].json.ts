@@ -24,6 +24,10 @@ import type { TmdbSimilarSource } from '../../../../lib/tmdb-types';
 
 // Each candidate costs one cached keywords request.
 const MAX_CANDIDATES = 30;
+// With this few topic tags, titles having all of them are asked for separately: popular titles
+// with any one of them fill the candidate page and push the close matches out (Model Citizen:
+// 575 titles with "amnesia" or "memory loss", 39 with both, 5 of them shown before 07.12.2026).
+const MAX_TAGS_FOR_ALL_QUERY = 4;
 // A universe list is read in release order; 3 pages = 60 titles cover the largest one (MCU).
 const UNIVERSE_PAGES = 3;
 
@@ -158,30 +162,45 @@ export const GET: APIRoute = async ({ params, url }) => {
     // Candidates: popular titles with any of the keywords, plus TMDB's own `similar` list;
     // they are then ranked by how many keywords they really share with this title.
     const keywords = pickTopicKeywords(allKeywords);
-    let topic: { items: TmdbListItem[]; keywords: Keyword[] } = { items: [], keywords: [] };
+    let topic: { items: TmdbListItem[]; keywords: Keyword[]; all: Keyword[] } = {
+      items: [],
+      keywords: [],
+      all: []
+    };
     if (keywords.length >= MIN_SHARED_KEYWORDS) {
-      const discovered = await tmdbRequest<{ results?: TmdbListItem[] }>(
-        `/discover/${mediaType}`,
-        {
-          with_keywords: keywords.map((keyword) => keyword.id).join('|'),
-          sort_by: 'vote_count.desc',
-          language
-        },
-        { ttlMs: TMDB_TTL.entity }
-      );
+      const discover = (withKeywords: string) =>
+        tmdbRequest<{ results?: TmdbListItem[] }>(
+          `/discover/${mediaType}`,
+          { with_keywords: withKeywords, sort_by: 'vote_count.desc', language },
+          { ttlMs: TMDB_TTL.entity }
+        );
+      const ids = keywords.map((keyword) => keyword.id);
+      const [anyOf, allOf] = await Promise.all([
+        discover(ids.join('|')),
+        keywords.length <= MAX_TAGS_FOR_ALL_QUERY
+          ? discover(ids.join(',')).catch(() => ({ results: [] as TmdbListItem[] }))
+          : { results: [] as TmdbListItem[] }
+      ]);
+      const filterOptions = {
+        currentId: id,
+        isAnimation,
+        hiddenIds,
+        genres,
+        exclude: new Set(recommended.map((item) => item.id))
+      };
+      // Titles with all the tags need no keywords request: what they share is known.
+      const withAll = filterSimilar(allOf.results, filterOptions);
       const candidates = filterSimilar(
-        [...(discovered.results ?? []), ...(source.similar?.results ?? [])],
+        [...(anyOf.results ?? []), ...(source.similar?.results ?? [])],
         {
-          currentId: id,
-          isAnimation,
-          hiddenIds,
-          genres,
-          exclude: new Set(recommended.map((item) => item.id))
+          ...filterOptions,
+          exclude: new Set([...filterOptions.exclude, ...withAll.map((item) => item.id)])
         }
       ).slice(0, MAX_CANDIDATES);
 
-      const candidateKeywords = new Map(
-        await Promise.all(
+      const candidateKeywords = new Map<number, number[]>([
+        ...withAll.map((item) => [item.id, ids] as const),
+        ...(await Promise.all(
           candidates.map(async (item) => {
             const data = await tmdbRequest<{ keywords?: Keyword[]; results?: Keyword[] }>(
               `/${mediaType}/${item.id}/keywords`,
@@ -193,9 +212,9 @@ export const GET: APIRoute = async ({ params, url }) => {
               (data.keywords ?? data.results ?? []).map((keyword) => keyword.id)
             ] as const;
           })
-        )
-      );
-      topic = rankByKeywordOverlap(candidates, candidateKeywords, keywords);
+        ))
+      ]);
+      topic = rankByKeywordOverlap([...withAll, ...candidates], candidateKeywords, keywords);
       topic.items = topic.items.slice(0, SIMILAR_LIMIT);
     }
 
@@ -203,7 +222,9 @@ export const GET: APIRoute = async ({ params, url }) => {
       recommended: recommended.map(toItem),
       topic: {
         keywords: topic.items.length ? topic.keywords : [],
-        items: topic.items.map(toItem)
+        items: topic.items.map(toItem),
+        // One tag already has its own link; the button is for two or more together.
+        all: topic.all.length >= MIN_SHARED_KEYWORDS ? topic.all : []
       },
       collection,
       // A universe that adds nothing to the series list is not shown twice.

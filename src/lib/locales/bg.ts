@@ -251,7 +251,12 @@ const bg: Record<string, string> = {
   'Most votes': 'Най-много гласове',
   'Top box office (movies)': 'Най-касови (филми)',
   'With a text search only the page of results is sorted':
-    'При търсене по текст се подрежда само страницата с резултати'
+    'При търсене по текст се подрежда само страницата с резултати',
+  Theme: 'Тема',
+  'Remove the theme “{name}”': 'Премахни темата „{name}“',
+  'All titles tagged: {names}': 'Всички заглавия с етикети: {names}',
+  'Scroll back': 'Превърти назад',
+  'Scroll forward': 'Превърти напред'
 };
 
 export default bg;

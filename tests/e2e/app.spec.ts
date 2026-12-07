@@ -89,6 +89,68 @@ test('a theme chip shows the catalog on that motif', async ({ page }) => {
   await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('');
 });
 
+test('a theme after a preset shows the theme, not the preset filters; the sheet names it', async ({
+  page
+}) => {
+  const { discoverRequests } = await mockApi(page);
+  await gotoHydrated(page, '/');
+
+  await page
+    .getByRole('group', { name: 'Добірки' })
+    .getByRole('button', { name: 'Для сім’ї' })
+    .click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('genre')).toBe('10751');
+  // Швидко, одразу після добірки.
+  const themes = page.getByRole('group', { name: 'Теми' });
+  await themes.getByRole('button', { name: 'Пограбування' }).click();
+
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('10051');
+  const params = discoverRequests.at(-1)!.searchParams;
+  expect(params.get('genre')).toBe('');
+  expect(params.get('ageRating')).toBe('');
+  expect(params.get('minRating')).toBe('');
+  expect(params.get('preset')).toBe('');
+  await expect(page.getByRole('button', { name: 'Фільтри' })).not.toContainText(/\d/);
+
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Фільтри' });
+  const theme = sheet.getByRole('button', { name: 'Прибрати тему «Пограбування»' });
+  await expect(theme).toBeVisible();
+  await theme.click();
+  await expect(theme).toBeHidden();
+  await sheet.getByRole('button', { name: 'Показати' }).click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('');
+});
+
+test('"Reset" in the filters also clears hidden genres; the year shows a placeholder', async ({
+  page
+}) => {
+  const { discoverRequests } = await mockApi(page);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('pet-hidden-genres', 'horror');
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  await gotoHydrated(page, '/');
+
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Фільтри' });
+  await expect(sheet.getByLabel('Рік')).toHaveAttribute('placeholder', 'Будь-який');
+  await expect(sheet.getByRole('button', { name: 'Жахи' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'Скинути' }).click();
+
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('hideGenres')).toBe('');
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  await expect(sheet.getByRole('button', { name: 'Жахи' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+  await page.reload();
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('hideGenres')).toBe('');
+});
+
 test('category chips switch the category', async ({ page }) => {
   const { discoverRequests } = await mockApi(page);
   await gotoHydrated(page, '/');
@@ -447,12 +509,48 @@ test('details page shows recommended and same-topic titles', async ({ page }) =>
 
   // A topic tag opens the catalog on that tag.
   const { discoverRequests } = await mockApi(page);
-  await topic.getByRole('link', { name: 'simulated reality' }).click();
+  await topic.getByRole('link', { name: 'simulated reality', exact: true }).click();
   await expect(page).toHaveURL(/keyword=4366/);
   await expect(
     page.getByRole('group', { name: 'Теми' }).getByRole('button', { name: /simulated reality/ })
   ).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('4366');
+});
+
+test('rows that go past the screen have arrows; "all tags" opens titles with all of them', async ({
+  page
+}) => {
+  await mockApi(page);
+  await gotoHydrated(page, '/details/movie/603');
+
+  const recommended = page.getByRole('region', { name: 'Рекомендуємо' });
+  const back = recommended.getByRole('button', { name: 'Прокрутити назад' });
+  const forward = recommended.getByRole('button', { name: 'Прокрутити далі' });
+  await expect(forward).toBeVisible();
+  await expect(back).toHaveCount(0);
+  const row = recommended.locator('.h-scroll');
+  await forward.click();
+  await expect.poll(() => row.evaluate((node) => node.scrollLeft)).toBeGreaterThan(100);
+  await expect(back).toBeVisible();
+  // В кінці ряду стрілки «далі» немає.
+  await row.evaluate((node) => node.scrollTo({ left: node.scrollWidth }));
+  await expect(forward).toHaveCount(0);
+
+  // A short row has no arrows.
+  const topic = page.getByRole('region', { name: 'Схожі за темою' });
+  await expect(topic.getByRole('button', { name: /Прокрутити/ })).toHaveCount(0);
+
+  const { discoverRequests } = await mockApi(page);
+  await topic
+    .getByRole('link', { name: 'Усі фільми з тегами: антиутопія + simulated reality' })
+    .click();
+  await expect(page).toHaveURL(/keyword=4565%2C4366/);
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('4565,4366');
+  await expect(
+    page
+      .getByRole('group', { name: 'Теми' })
+      .getByRole('button', { name: /антиутопія \+ simulated reality/ })
+  ).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('similar titles are requested with the hidden genres', async ({ page }) => {

@@ -251,7 +251,12 @@ const de: Record<string, string> = {
   'Most votes': 'Meiste Stimmen',
   'Top box office (movies)': 'Umsatzstärkste (Filme)',
   'With a text search only the page of results is sorted':
-    'Bei einer Textsuche wird nur die Ergebnisseite sortiert'
+    'Bei einer Textsuche wird nur die Ergebnisseite sortiert',
+  Theme: 'Thema',
+  'Remove the theme “{name}”': 'Thema „{name}“ entfernen',
+  'All titles tagged: {names}': 'Alle Titel mit den Schlagwörtern: {names}',
+  'Scroll back': 'Zurückblättern',
+  'Scroll forward': 'Weiterblättern'
 };
 
 export default de;

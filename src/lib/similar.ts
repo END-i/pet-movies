@@ -28,8 +28,11 @@ export interface SeriesGroup {
 export interface SimilarPayload {
   /** TMDB recommendations ("people who liked this also watched"), or `similar` as a fallback. */
   recommended: SimilarItem[];
-  /** Titles sharing the most specific keywords; `keywords` are TMDB tags (English). */
-  topic: { keywords: Keyword[]; items: SimilarItem[] };
+  /**
+   * Titles sharing the most specific keywords; `keywords` are TMDB tags (English). `all` are the
+   * tags the closest title shares with this one: the "all titles with these tags" link.
+   */
+  topic: { keywords: Keyword[]; items: SimilarItem[]; all: Keyword[] };
   /** Parts of the same film series: sequels and prequels. */
   collection: SeriesGroup | null;
   /** All titles of a shared universe, such as the Marvel Cinematic Universe. */
@@ -211,16 +214,20 @@ export function fallbackGenres(source: number[]): number[] {
 /** A candidate needs this many keywords in common to count as "same topic". */
 export const MIN_SHARED_KEYWORDS = 2;
 
+/** At most this many tags in one "all titles with these tags" search (the catalog takes five). */
+export const MAX_TAGS_TOGETHER = 5;
+
 /**
  * Orders candidates by how many keywords they share with the source title (then by vote count),
- * and names the topic by the keywords shared most often.
+ * and names the topic by the keywords shared most often. `all` are the tags shared with the
+ * closest candidate: a catalog search with all of them finds that title at least.
  */
 export function rankByKeywordOverlap(
   candidates: TmdbListItem[],
   candidateKeywords: Map<number, number[]>,
   sourceKeywords: Keyword[],
   maxLabels = 3
-): { items: TmdbListItem[]; keywords: Keyword[] } {
+): { items: TmdbListItem[]; keywords: Keyword[]; all: Keyword[] } {
   const sourceIds = new Set(sourceKeywords.map((keyword) => keyword.id));
   const usage = new Map<number, number>();
 
@@ -246,7 +253,13 @@ export function rankByKeywordOverlap(
     .slice(0, maxLabels)
     .map((keyword) => ({ id: keyword.id, name: keyword.name.trim() }));
 
-  return { items: scored.map(({ item }) => item), keywords };
+  const closest = new Set(scored[0]?.shared ?? []);
+  const all = sourceKeywords
+    .filter((keyword) => closest.has(keyword.id))
+    .slice(0, MAX_TAGS_TOGETHER)
+    .map((keyword) => ({ id: keyword.id, name: keyword.name.trim() }));
+
+  return { items: scored.map(({ item }) => item), keywords, all };
 }
 
 /**

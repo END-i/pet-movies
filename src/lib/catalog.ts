@@ -145,7 +145,19 @@ export const THEMES: Theme[] = [
   { keyword: '207317', uk: 'Різдво', en: 'Christmas' }
 ];
 
-const KEYWORD_PATTERN = /^\d+$/;
+// One TMDB tag id, or several joined by commas (titles with all of them, as TMDB reads commas).
+export const KEYWORD_PATTERN = /^\d+(,\d+){0,4}$/;
+// Between tag names of a multi-tag search in `keywordName` (TMDB tag names have no "+").
+export const KEYWORD_NAME_SEPARATOR = ' + ';
+
+/** The catalog link for titles with all of these TMDB tags (one tag: titles with that tag). */
+export function tagsLink(tags: Array<{ id: number; name: string }>): string {
+  const params = new URLSearchParams({
+    keyword: tags.map((tag) => tag.id).join(','),
+    keywordName: tags.map((tag) => tag.name).join(KEYWORD_NAME_SEPARATOR)
+  });
+  return `/?${params.toString()}`;
+}
 
 export function findTheme(keyword: string): Theme | undefined {
   return THEMES.find((theme) => theme.keyword === keyword);
@@ -277,16 +289,20 @@ export function presetFilters(
 
 /**
  * A theme (or any TMDB tag): the whole catalog on that motif, most popular first, other filters
- * kept except text search and presets (TMDB search cannot filter by tag).
+ * kept except text search and presets (TMDB search cannot filter by tag). A preset's own filters
+ * (genre, age, rating) are not the viewer's choice, so a theme picked over a preset starts from
+ * cleared filters: "Family" then "Heists" must show heists, not family heists for 6+.
  */
 export function keywordFilters(
   current: CatalogFilters,
   keyword: string,
-  keywordName = ''
+  keywordName = '',
+  today = new Date()
 ): CatalogFilters {
+  const base = current.preset ? clearedFilters(today) : current;
   return {
-    ...current,
-    category: current.category || 'all',
+    ...base,
+    category: base.category || 'all',
     query: '',
     preset: '',
     year: '',

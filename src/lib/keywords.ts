@@ -4,6 +4,7 @@
 // shown as TMDB writes it. Order per entry: uk, bg, de, es, fr.
 
 import type { LocaleMode } from './preferences';
+import { KEYWORD_NAME_SEPARATOR } from './catalog';
 
 type Names = [uk: string, bg: string, de: string, es: string, fr: string];
 
@@ -424,6 +425,13 @@ const NAMES: Record<string, Names> = {
   terrorism: ['тероризм', 'тероризъм', 'Terrorismus', 'terrorismo', 'terrorisme'],
   '19th century': ['XIX століття', 'XIX век', '19. Jahrhundert', 'siglo XIX', 'XIXe siècle'],
   california: ['Каліфорнія', 'Калифорния', 'Kalifornien', 'California', 'Californie'],
+  'memory loss': [
+    'втрата пам’яті',
+    'загуба на памет',
+    'Gedächtnisverlust',
+    'pérdida de memoria',
+    'perte de mémoire'
+  ],
   amnesia: ['амнезія', 'амнезия', 'Amnesie', 'amnesia', 'amnésie'],
   virus: ['вірус', 'вирус', 'Virus', 'virus', 'virus'],
   'crime investigation': [
@@ -515,6 +523,14 @@ export function keywordLabel(name: string, locale: LocaleMode): string {
   if (locale === 'en') return name;
   const names = NAMES[name.trim().toLowerCase()];
   return names ? names[ORDER.indexOf(locale)] : name;
+}
+
+/** A tag search label: several tags (catalog `keywordName` joined by " + ") each translated. */
+export function keywordsLabel(names: string, locale: LocaleMode): string {
+  return names
+    .split(KEYWORD_NAME_SEPARATOR)
+    .map((name) => keywordLabel(name, locale))
+    .join(KEYWORD_NAME_SEPARATOR);
 }
 
 /** Number of translated tags (for tests and the roadmap). */

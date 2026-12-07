@@ -251,7 +251,12 @@ const es: Record<string, string> = {
   'Most votes': 'Más votos',
   'Top box office (movies)': 'Más taquilleras (películas)',
   'With a text search only the page of results is sorted':
-    'Con una búsqueda de texto solo se ordena la página de resultados'
+    'Con una búsqueda de texto solo se ordena la página de resultados',
+  Theme: 'Tema',
+  'Remove the theme “{name}”': 'Quitar el tema «{name}»',
+  'All titles tagged: {names}': 'Todos los títulos con las etiquetas: {names}',
+  'Scroll back': 'Desplazar atrás',
+  'Scroll forward': 'Desplazar adelante'
 };
 
 export default es;

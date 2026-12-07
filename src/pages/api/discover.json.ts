@@ -21,6 +21,7 @@ import {
 } from '../../lib/releaseStatus';
 import { summarizeSeries, type SeriesInfo } from '../../lib/series';
 import { translatedLanguages } from '../../lib/translations';
+import { KEYWORD_PATTERN } from '../../lib/catalog';
 import type { TmdbDiscoverResponse, TmdbEntityDetails } from '../../lib/tmdb-types';
 
 /** The part of `/{type}/{id}` the catalog needs; kept small so thousands fit in memory. */
@@ -266,7 +267,7 @@ export const GET: APIRoute = async ({ url }) => {
     const minVotes = (url.searchParams.get('minVotes') ?? '').trim();
     const genre = (url.searchParams.get('genre') ?? '').trim();
     const rawKeyword = (url.searchParams.get('keyword') ?? '').trim();
-    const keyword = /^\d+$/.test(rawKeyword) ? rawKeyword : '';
+    const keyword = KEYWORD_PATTERN.test(rawKeyword) ? rawKeyword : '';
     const ageRating = (url.searchParams.get('ageRating') ?? '').trim();
     const releaseDateGte = (url.searchParams.get('releaseDateGte') ?? '').trim();
     const releaseDateLte = (url.searchParams.get('releaseDateLte') ?? '').trim();
