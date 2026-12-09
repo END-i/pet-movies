@@ -6,9 +6,12 @@ import {
   allCategoryMedia,
   clampLimit,
   excludeCountries,
+  isRandomSort,
   mergeCatalogResults,
   normalizeSort,
-  parseExcludedCountries
+  parseExcludedCountries,
+  randomPage,
+  TMDB_MAX_PAGE
 } from '../../lib/discover';
 import { countryName, tmdbLanguage } from '../../lib/i18n';
 import { usCertificationForFilter } from '../../lib/ageRating';
@@ -174,7 +177,22 @@ async function loadByConfig(args: {
   const endpoint = query
     ? `/search/${categoryConfig.mediaType}`
     : `/discover/${categoryConfig.mediaType}`;
-  const discovered = await tmdbRequest<TmdbDiscoverResponse>(endpoint, discoverParams);
+  // Random: page 1 (cached) tells how many pages the filters give, then a random one is read.
+  // The client keeps its own page count: each next page is one more random pick.
+  const randomPick = isRandomSort(sortBy) && !query;
+  let discovered = await tmdbRequest<TmdbDiscoverResponse>(
+    endpoint,
+    randomPick ? { ...discoverParams, page: 1 } : discoverParams
+  );
+  if (randomPick) {
+    const picked = randomPage(discovered.total_pages);
+    if (picked !== 1) {
+      discovered = await tmdbRequest<TmdbDiscoverResponse>(endpoint, {
+        ...discoverParams,
+        page: picked
+      });
+    }
+  }
 
   // `/search` ignores `without_genres`, so hidden genres are also filtered here.
   const today = isoDate(new Date());
@@ -239,8 +257,10 @@ async function loadByConfig(args: {
   );
 
   return {
-    page: discovered.page,
-    totalPages: discovered.total_pages,
+    page: randomPick ? page : discovered.page,
+    totalPages: randomPick
+      ? Math.min(discovered.total_pages, TMDB_MAX_PAGE)
+      : discovered.total_pages,
     totalResults: discovered.total_results,
     results: enrichedItems
   };
@@ -327,7 +347,8 @@ export const GET: APIRoute = async ({ url }) => {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=60'
+        // A random list must differ on every request, so it is never cached.
+        'Cache-Control': isRandomSort(sortBy) ? 'no-store' : 'public, max-age=60'
       }
     });
   } catch (error) {

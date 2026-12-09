@@ -4,6 +4,9 @@ import {
   clampLimit,
   excludeCountries,
   isRevenueSort,
+  randomPage,
+  shuffle,
+  TMDB_MAX_PAGE,
   mergeCatalogResults,
   normalizeSort,
   parseExcludedCountries
@@ -38,6 +41,30 @@ describe('normalizeSort', () => {
     expect(normalizeSort('title.asc', 'tv')).toBe('name.asc');
     expect(normalizeSort('title.asc', 'movie')).toBe('title.asc');
     expect(normalizeSort('revenue.desc', 'tv')).toBe('vote_count.desc');
+  });
+});
+
+describe('random sort', () => {
+  it('reads the popular list and picks a page TMDB serves', () => {
+    expect(normalizeSort('random', 'movie')).toBe('popularity.desc');
+    expect(normalizeSort('random', 'tv')).toBe('popularity.desc');
+    expect(randomPage(40, () => 0)).toBe(1);
+    expect(randomPage(40, () => 0.999)).toBe(40);
+    expect(randomPage(9000, () => 0.999)).toBe(TMDB_MAX_PAGE);
+    expect(randomPage(0, () => 0.5)).toBe(1);
+  });
+
+  it('shuffles without losing or changing items', () => {
+    const items = [1, 2, 3, 4];
+    const shuffled = shuffle(items, () => 0);
+    expect(shuffled).toEqual([2, 3, 4, 1]);
+    expect(items).toEqual([1, 2, 3, 4]);
+    expect([...shuffle(items)].sort()).toEqual(items);
+  });
+
+  it('mixes the merged list instead of sorting it', () => {
+    const merged = [item(1), item(2), item(3)];
+    expect(mergeCatalogResults(merged, 'random', () => 0).map((i) => i.id)).toEqual([2, 3, 1]);
   });
 });
 

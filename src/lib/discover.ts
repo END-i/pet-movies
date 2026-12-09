@@ -8,11 +8,37 @@ export const SORTS = [
   'vote_average.desc',
   'vote_count.desc',
   'title.asc',
-  'revenue.desc'
+  'revenue.desc',
+  'random'
 ] as const;
+
+/** TMDB serves no page past this one, whatever `total_pages` says. */
+export const TMDB_MAX_PAGE = 500;
+
+/** TMDB has no random order: a random sort reads a random page of the popular list. */
+export function isRandomSort(sortBy: string): boolean {
+  return sortBy === 'random';
+}
+
+/** A page from 1 to the last one TMDB serves. */
+export function randomPage(totalPages: number, random: () => number = Math.random): number {
+  const last = Math.min(Math.max(1, totalPages), TMDB_MAX_PAGE);
+  return Math.min(last, 1 + Math.floor(random() * last));
+}
+
+/** Fisher–Yates: every order is equally likely. */
+export function shuffle<T>(items: T[], random: () => number = Math.random): T[] {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}
 
 /** TMDB's name of a sort for series: dates and titles are named differently, box office is none. */
 export function normalizeSort(sortBy: string, mediaType: MediaType): string {
+  if (isRandomSort(sortBy)) return 'popularity.desc';
   if (mediaType === 'movie') return sortBy;
   if (sortBy.startsWith('primary_release_date.')) {
     return sortBy.replace('primary_release_date', 'first_air_date');
@@ -37,7 +63,12 @@ export function allCategoryMedia(sortBy: string): MediaType[] {
 }
 
 /** Merges movie + TV results into one list ordered like the requested TMDB sort. */
-export function mergeCatalogResults(items: CatalogItem[], sortBy: string): CatalogItem[] {
+export function mergeCatalogResults(
+  items: CatalogItem[],
+  sortBy: string,
+  random: () => number = Math.random
+): CatalogItem[] {
+  if (isRandomSort(sortBy)) return shuffle(items, random);
   const sorted = [...items];
   // Box office is not in the list items, but the list is movies only and TMDB already ordered it.
   if (isRevenueSort(sortBy)) return sorted;

@@ -181,6 +181,21 @@ h3 {
   font-size: 16px;
 }
 
+/* The browser's own arrow sits on the very edge and shifts the text: draw one with an even inset. */
+select.input {
+  appearance: none;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 20px center,
+    right 15px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+
 .input:disabled {
   opacity: 0.55;
 }

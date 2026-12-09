@@ -252,6 +252,8 @@ const bg: Record<string, string> = {
   'Top box office (movies)': 'Най-касови (филми)',
   'In “All” box office lists movies only: series have none':
     'В „Всички“ по приходи се показват само филми: сериалите нямат такива',
+  Random: 'Случайно',
+  'Shuffle again': 'Разбъркай отново',
   'Series have no box office: they are ordered by votes':
     'Сериалите нямат приходи от боксофиса: подредени са по гласове',
   'With a text search only the page of results is sorted':

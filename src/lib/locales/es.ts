@@ -252,6 +252,8 @@ const es: Record<string, string> = {
   'Top box office (movies)': 'Más taquilleras (películas)',
   'In “All” box office lists movies only: series have none':
     'En «Todo» la taquilla muestra solo películas: las series no tienen',
+  Random: 'Aleatorio',
+  'Shuffle again': 'Mezclar de nuevo',
   'Series have no box office: they are ordered by votes':
     'Las series no tienen taquilla: se ordenan por votos',
   'With a text search only the page of results is sorted':

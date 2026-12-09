@@ -195,8 +195,14 @@
     releaseDateLte = range.lte;
   }
 
+  // The filters of the list on screen. Fields may already hold new, unsubmitted values: turning
+  // the page or scrolling must stay in this list, not fetch page N of a search never run.
+  let appliedFilters = $state.raw<CatalogFilters | null>(null);
+  // Every page of a random list is one more random pick: numbered pages would mean nothing.
+  let randomList = $derived(appliedFilters?.sortBy === 'random' && !appliedFilters.query.trim());
+
   function buildParams(nextPage: number) {
-    return filtersToParams(currentFilters(), nextPage, {
+    return filtersToParams(appliedFilters ?? currentFilters(), nextPage, {
       locale: get(localeMode),
       hiddenGenres: get(hiddenGenres)
     });
@@ -222,7 +228,7 @@
 
   /** People matching the text query; loaded once per query and language, not per page. */
   async function loadPeople() {
-    const text = query.trim();
+    const text = (appliedFilters?.query ?? query).trim();
     const key = `${get(localeMode)}:${text}`;
     if (key === peopleKey) return;
     peopleKey = key;
@@ -245,8 +251,10 @@
     }
   }
 
-  async function fetchData(nextPage = 1, { append = false } = {}) {
+  /** `fresh` starts a new list from the fields; otherwise the list on screen is paged. */
+  async function fetchData(nextPage = 1, { append = false, fresh = !append } = {}) {
     if (!category) return;
+    if (fresh) appliedFilters = currentFilters();
     if (!append) void loadPeople();
 
     const currentRequest = ++requestId;
@@ -254,7 +262,7 @@
     appending = append;
     error = '';
 
-    if (!append) shownQuery = query.trim();
+    if (fresh) shownQuery = query.trim();
 
     try {
       const params = buildParams(nextPage);
@@ -347,7 +355,13 @@
 
   async function goToPage(nextPage: number) {
     if (loading || nextPage < 1 || nextPage > totalPages || nextPage === page) return;
-    await fetchData(nextPage);
+    await fetchData(nextPage, { fresh: false });
+    resultsAnchor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** A new random set with the same filters. */
+  function shuffleAgain() {
+    void fetchData(1, { fresh: false });
     resultsAnchor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -406,7 +420,7 @@
       untrack(() => {
         if (loadedOnce && category) {
           // On phones the list may hold several pages; reload it from its first one.
-          void fetchData(phone ? firstPage : page);
+          void fetchData(phone ? firstPage : page, { fresh: false });
         }
       });
     }
@@ -569,7 +583,7 @@
   {#if error}
     <div class="panel state">
       <p class="error">{error}</p>
-      <button type="button" class="btn" onclick={() => fetchData(page)}>
+      <button type="button" class="btn" onclick={() => fetchData(page, { fresh: false })}>
         {tr(locale, 'Спробувати знову', 'Try again')}
       </button>
     </div>
@@ -596,10 +610,16 @@
   {:else if results.length}
     <p class="hint summary">
       {tr(locale, 'Знайдено', 'Found')}: {totalResults.toLocaleString(intlLocale(locale))}
-      {#if totalPages > 1 && !phone}
+      {#if totalPages > 1 && !phone && !randomList}
         · {tr(locale, 'сторінка', 'page')} {page} / {totalPages}
       {/if}
     </p>
+    {#if randomList && phone}
+      <!-- Phones load more random picks on scroll; a new set is one tap away at the top. -->
+      <button type="button" class="btn shuffle-top" onclick={shuffleAgain} disabled={loading}>
+        {tr(locale, 'Перемішати ще', 'Shuffle again')}
+      </button>
+    {/if}
 
     <section class="results" class:dimmed={loading && !appending} aria-busy={loading}>
       {#each results as item (`${item.mediaType}-${item.id}`)}
@@ -619,6 +639,12 @@
           </div>
         {/key}
       {/if}
+    {:else if randomList}
+      <div class="load-more">
+        <button type="button" class="btn" onclick={shuffleAgain} disabled={loading}>
+          {tr(locale, 'Перемішати ще', 'Shuffle again')}
+        </button>
+      </div>
     {:else if totalPages > 1}
       <nav class="pagination" aria-label={tr(locale, 'Сторінки результатів', 'Result pages')}>
         <button
@@ -756,6 +782,7 @@
           <option value="revenue.desc"
             >{tr(locale, 'Найкасовіші (фільми)', 'Top box office (movies)')}</option
           >
+          <option value="random">{tr(locale, 'Випадково', 'Random')}</option>
         </select>
         {#if sortBy === 'revenue.desc' && category === 'all'}
           <small class="hint"
@@ -1090,6 +1117,10 @@
     align-items: center;
   }
 
+  .shuffle-top {
+    justify-self: start;
+  }
+
   .page-btn {
     min-width: 44px;
     padding: 0 10px;
@@ -1225,6 +1256,11 @@
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--muted);
+  }
+
+  /* Values read lighter than their labels, as in the rest of the app's fields. */
+  .filters label .input {
+    font-weight: 500;
   }
 
   .row {

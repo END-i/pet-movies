@@ -209,6 +209,80 @@ test('on a wide screen, pagination moves to the next page', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Матриця', exact: true })).toHaveCount(0);
 });
 
+test('a new search starts at page 1; unsubmitted text does not change the list being paged', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const { discoverRequests } = await mockApi(page, { totalPages: 3 });
+  await gotoHydrated(page, '/');
+  const pages = page.getByRole('navigation', { name: 'Сторінки результатів' });
+  await pages.getByRole('button', { name: '3', exact: true }).click();
+  await expect(pages.getByRole('button', { name: '3', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+
+  // Text typed but not searched yet: «Назад» pages the list on screen, without the new text.
+  const search = page.getByRole('combobox', { name: 'Пошук фільмів, серіалів і людей' });
+  await search.fill('dark');
+  await page.getByRole('button', { name: 'Попередня сторінка' }).click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('page')).toBe('2');
+  expect(discoverRequests.at(-1)?.searchParams.get('query') ?? '').toBe('');
+
+  await search.press('Enter');
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('query')).toBe('dark');
+  expect(discoverRequests.at(-1)?.searchParams.get('page')).toBe('1');
+  await expect(page).toHaveURL(/[?&]page=1&/);
+});
+
+test('on a phone, scrolling after typing loads more of the list on screen', async ({ page }) => {
+  const { discoverRequests } = await mockApi(page, { totalPages: 10 });
+  await gotoHydrated(page, '/');
+  // Short pages do not fill the screen: the first few load on their own.
+  await expect(page.getByRole('link', { name: 'Матриця 2' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const before = discoverRequests.length;
+
+  await page.getByRole('combobox', { name: 'Пошук фільмів, серіалів і людей' }).fill('dark');
+  await page.mouse.wheel(0, 8000);
+  await expect.poll(() => discoverRequests.length).toBeGreaterThan(before);
+  const after = discoverRequests.slice(before);
+  expect(after.map((url) => url.searchParams.get('query') ?? '')).not.toContain('dark');
+  expect(Number(after[0].searchParams.get('page'))).toBe(before + 1);
+});
+
+test('random sort: no page numbers, «Перемішати ще» asks for a new set', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const { discoverRequests } = await mockApi(page, { totalPages: 3 });
+  await gotoHydrated(page, '/');
+
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Фільтри' });
+  await sheet.getByLabel('Сортування').selectOption({ label: 'Випадково' });
+  await sheet.getByRole('button', { name: 'Показати' }).click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('sortBy')).toBe('random');
+  await expect(page.getByRole('navigation', { name: 'Сторінки результатів' })).toHaveCount(0);
+
+  const count = discoverRequests.length;
+  await page.getByRole('button', { name: 'Перемішати ще' }).click();
+  await expect.poll(() => discoverRequests.length).toBe(count + 1);
+  expect(discoverRequests.at(-1)?.searchParams.get('sortBy')).toBe('random');
+  expect(discoverRequests.at(-1)?.searchParams.get('page')).toBe('1');
+});
+
+test('on a phone, a random list has «Перемішати ще» above the results', async ({ page }) => {
+  const { discoverRequests } = await mockApi(page, { totalPages: 3 });
+  await gotoHydrated(page, '/?sortBy=random');
+  await expect.poll(() => discoverRequests.at(0)?.searchParams.get('sortBy')).toBe('random');
+  const shuffleButton = page.getByRole('button', { name: 'Перемішати ще' });
+  await expect(shuffleButton).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const count = discoverRequests.length;
+  await shuffleButton.click();
+  await expect.poll(() => discoverRequests.length).toBeGreaterThan(count);
+  expect(discoverRequests[count].searchParams.get('page')).toBe('1');
+});
+
 test('heart toggles a title in favorites and favorites page lists it', async ({ page }) => {
   await mockApi(page);
   await gotoHydrated(page, '/');

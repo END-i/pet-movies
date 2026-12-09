@@ -252,6 +252,8 @@ const de: Record<string, string> = {
   'Top box office (movies)': 'Umsatzstärkste (Filme)',
   'In “All” box office lists movies only: series have none':
     'In „Alle“ zeigt das Einspielergebnis nur Filme: Serien haben keins',
+  Random: 'Zufällig',
+  'Shuffle again': 'Neu mischen',
   'Series have no box office: they are ordered by votes':
     'Serien haben kein Einspielergebnis: sie sind nach Stimmen sortiert',
   'With a text search only the page of results is sorted':
