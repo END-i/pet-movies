@@ -104,6 +104,7 @@ test('a mood chip shows titles with any of its tags', async ({ page }) => {
     .toBe('1442|10794|3373|195732|157168');
 
   // The link keeps the mood: a reload shows the same chip pressed.
+  await expect(page).toHaveURL(/keyword=1442%7C10794/);
   await page.reload();
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
   await expect(moods.getByRole('button', { name: 'Зимовий настрій' })).toHaveAttribute(
