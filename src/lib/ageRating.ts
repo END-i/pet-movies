@@ -91,3 +91,18 @@ export function normalizeAgeFilter(value: string | null | undefined): AgeStep | 
   if ((AGE_STEPS as readonly string[]).includes(trimmed)) return trimmed as AgeStep;
   return certificationToAge('US', trimmed) ?? '';
 }
+
+// US TV ratings in TMDB's order; each maps onto the age scale through `LETTER_RATINGS.US`.
+const US_TV_CERTIFICATIONS = ['TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'];
+
+/**
+ * Catalog filter value → US TV ratings that fit it, joined for TMDB's `certification` ("or").
+ * A list, not `certification.lte`: in TMDB's order TV-Y7 (6+) comes before TV-G (0+).
+ */
+export function usTvCertificationsForFilter(value: string): string | undefined {
+  const age = normalizeAgeFilter(value);
+  if (!age) return undefined;
+  return US_TV_CERTIFICATIONS.filter(
+    (rating) => Number(LETTER_RATINGS.US[rating]) <= Number(age)
+  ).join('|');
+}

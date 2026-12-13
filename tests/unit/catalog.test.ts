@@ -51,6 +51,7 @@ describe('catalog filters', () => {
     expect(filters.releaseDateGte).toBe('');
     expect(countActiveFilters(filters, 0)).toBe(0);
     expect(countActiveFilters(filters, 2)).toBe(1);
+    expect(countActiveFilters(filters, 2, true)).toBe(2);
   });
 
   it('computes release ranges and keeps custom ones', () => {
@@ -84,13 +85,19 @@ describe('catalog URL', () => {
       ...presetFilters(defaultFilters(today), 'family', today),
       includeCountry: 'ua'
     };
-    const params = filtersToParams(filters, 3, { locale: 'de', hiddenGenres: ['horror'] });
+    const params = filtersToParams(filters, 3, {
+      locale: 'de',
+      hiddenGenres: ['horror'],
+      requireTranslation: 'pl'
+    });
     expect(params.get('includeCountry')).toBe('UA');
     expect(params.get('hideGenres')).toBe('horror');
+    expect(params.get('requireTranslation')).toBe('pl');
 
     const search = shareableSearch(params);
     expect(search).not.toContain('locale');
     expect(search).not.toContain('hideGenres');
+    expect(search).not.toContain('requireTranslation');
     expect(search).not.toContain('query=');
 
     const restored = filtersFromParams(new URLSearchParams(search), defaultFilters(today), today);

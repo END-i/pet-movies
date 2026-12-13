@@ -64,7 +64,9 @@ export const tvGenres = [
   { id: '18', uk: 'Драма', en: 'Drama' },
   { id: '9648', uk: 'Містика', en: 'Mystery' },
   { id: '10765', uk: 'Фантастика і фентезі', en: 'Sci-Fi & fantasy' },
-  { id: '16', uk: 'Анімація', en: 'Animation' }
+  { id: '16', uk: 'Анімація', en: 'Animation' },
+  { id: '10751', uk: 'Сімейний', en: 'Family' },
+  { id: '10762', uk: 'Дитячий', en: 'Kids' }
 ];
 
 // Titles with only a handful of votes are mostly unreleased or obscure; hide them by default.
@@ -315,7 +317,11 @@ export function keywordFilters(
   };
 }
 
-export function countActiveFilters(filters: CatalogFilters, hiddenGenreCount: number): number {
+export function countActiveFilters(
+  filters: CatalogFilters,
+  hiddenGenreCount: number,
+  hideUntranslated = false
+): number {
   return [
     filters.genre,
     filters.minRating,
@@ -324,7 +330,8 @@ export function countActiveFilters(filters: CatalogFilters, hiddenGenreCount: nu
     filters.includeCountry,
     filters.ageRating,
     filters.releasePeriod !== 'all' ? filters.releasePeriod : '',
-    hiddenGenreCount ? 'hidden' : ''
+    hiddenGenreCount ? 'hidden' : '',
+    hideUntranslated ? 'untranslated' : ''
   ].filter(Boolean).length;
 }
 
@@ -332,7 +339,7 @@ export function countActiveFilters(filters: CatalogFilters, hiddenGenreCount: nu
 export function filtersToParams(
   filters: CatalogFilters,
   page: number,
-  extra: { locale: string; hiddenGenres: string[] }
+  extra: { locale: string; hiddenGenres: string[]; requireTranslation?: string }
 ): URLSearchParams {
   return new URLSearchParams({
     category: filters.category,
@@ -353,18 +360,20 @@ export function filtersToParams(
     keyword: filters.keyword,
     keywordName: filters.keywordName,
     limit: filters.limit,
-    hideGenres: extra.hiddenGenres.join(',')
+    hideGenres: extra.hiddenGenres.join(','),
+    requireTranslation: extra.requireTranslation ?? ''
   });
 }
 
 /**
- * The page URL for a search: no language or hidden genres (device preferences, not part of
+ * The page URL for a search: no language, hidden genres or translation filter (device preferences, not part of
  * a shareable search) and no empty values.
  */
 export function shareableSearch(params: URLSearchParams): string {
   const shared = new URLSearchParams(params);
   shared.delete('locale');
   shared.delete('hideGenres');
+  shared.delete('requireTranslation');
   for (const [key, value] of [...shared.entries()]) {
     if (!value) shared.delete(key);
   }

@@ -252,6 +252,8 @@ const fr: Record<string, string> = {
   'Top box office (movies)': 'Meilleures recettes (films)',
   'In “All” box office lists movies only: series have none':
     'Dans « Tout », le box-office ne montre que des films : les séries n’en ont pas',
+  Kids: 'Enfants',
+  'Hide titles without this translation': 'Masquer les titres sans cette traduction',
   Random: 'Aléatoire',
   'Shuffle again': 'Mélanger à nouveau',
   'Series have no box office: they are ordered by votes':

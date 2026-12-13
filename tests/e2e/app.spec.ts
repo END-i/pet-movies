@@ -350,6 +350,36 @@ test('box office in «Усе» says it lists movies only', async ({ page }) => {
   await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('sortBy')).toBe('revenue.desc');
 });
 
+test('titles without the chosen translation can be hidden; the choice is remembered', async ({
+  page
+}) => {
+  const { discoverRequests } = await mockApi(page);
+  await gotoHydrated(page, '/');
+  expect(discoverRequests.at(-1)?.searchParams.get('requireTranslation')).toBe('');
+
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Фільтри' });
+  await sheet.getByLabel('Позначати, якщо немає перекладу').selectOption('pl');
+  await sheet.getByLabel('Ховати назви без цього перекладу').check();
+  await sheet.getByRole('button', { name: 'Показати' }).click();
+  await expect
+    .poll(() => discoverRequests.at(-1)?.searchParams.get('requireTranslation'))
+    .toBe('pl');
+  expect(page.url()).not.toContain('requireTranslation');
+
+  const beforeReload = discoverRequests.length;
+  await page.reload();
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await expect.poll(() => discoverRequests.length).toBeGreaterThan(beforeReload);
+  expect(discoverRequests.at(-1)?.searchParams.get('requireTranslation')).toBe('pl');
+
+  // «Скинути» clears it with the rest of the sheet.
+  await page.getByRole('button', { name: 'Фільтри' }).click();
+  await expect(sheet.getByLabel('Ховати назви без цього перекладу')).toBeChecked();
+  await sheet.getByRole('button', { name: 'Скинути' }).click();
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('requireTranslation')).toBe('');
+});
+
 test('hidden genres are remembered and sent with every search', async ({ page }) => {
   const { discoverRequests } = await mockApi(page);
   await gotoHydrated(page, '/');

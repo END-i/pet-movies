@@ -14,7 +14,8 @@ import {
   TMDB_MAX_PAGE
 } from '../../lib/discover';
 import { countryName, tmdbLanguage } from '../../lib/i18n';
-import { usCertificationForFilter } from '../../lib/ageRating';
+import { lacksTranslation, parseTranslationLanguage } from '../../lib/translations';
+import { usCertificationForFilter, usTvCertificationsForFilter } from '../../lib/ageRating';
 import { hiddenGenreIds, isGenreAllowed, parseHiddenGenres } from '../../lib/genres';
 import {
   isoDate,
@@ -172,6 +173,10 @@ async function loadByConfig(args: {
     discoverParams.first_air_date_year = year || undefined;
     discoverParams['first_air_date.gte'] = releaseDateGte || undefined;
     discoverParams['first_air_date.lte'] = releaseDateLte || undefined;
+    // Series are rated on the US TV scale (TV-Y … TV-MA), not the movie one.
+    const tvCertifications = usTvCertificationsForFilter(ageRating);
+    discoverParams.certification_country = tvCertifications ? 'US' : undefined;
+    discoverParams.certification = tvCertifications;
   }
 
   const endpoint = query
@@ -296,6 +301,8 @@ export const GET: APIRoute = async ({ url }) => {
     const includeCountry = (url.searchParams.get('includeCountry') ?? '').trim().toUpperCase();
     const excludedCountries = parseExcludedCountries(url.searchParams.get('excludedCountries'));
     const hiddenGenres = parseHiddenGenres(url.searchParams.get('hideGenres'));
+    const rawTranslation = url.searchParams.get('requireTranslation');
+    const requireTranslation = rawTranslation ? parseTranslationLanguage(rawTranslation) : '';
 
     const shared = {
       page,
@@ -327,7 +334,10 @@ export const GET: APIRoute = async ({ url }) => {
       sortBy
     );
 
-    const filtered = excludeCountries(mergedResults, excludedCountries);
+    // Like countries, translations are known only per title: a page may come out shorter.
+    const filtered = excludeCountries(mergedResults, excludedCountries).filter(
+      (item) => !requireTranslation || !lacksTranslation(item, requireTranslation)
+    );
     const limitedResults = filtered
       .slice(0, limit)
       .map(({ countryCodes: _codes, ...item }) => item);

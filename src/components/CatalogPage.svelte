@@ -8,6 +8,7 @@
   import HScroll from './HScroll.svelte';
   import {
     hiddenGenres,
+    hideUntranslated,
     initializePreferences,
     localeMode,
     translationPreference
@@ -96,7 +97,9 @@
 
   let genreOptions = $derived(category === 'tv' ? tvGenres : movieGenres);
   let paginationTokens = $derived(buildPaginationTokens(page, totalPages));
-  let activeFilterCount = $derived(countActiveFilters(currentFilters(), $hiddenGenres.length));
+  let activeFilterCount = $derived(
+    countActiveFilters(currentFilters(), $hiddenGenres.length, $hideUntranslated)
+  );
   let locale = $derived($localeMode);
   // The theme or tag the list is limited to, as the chip and the filters sheet name it.
   let themeLabel = $derived.by(() => {
@@ -155,6 +158,7 @@
   function resetFilters() {
     setFilters(clearedFilters());
     hiddenGenres.set([]);
+    hideUntranslated.set(false);
     showFilters = false;
     resetResults();
     void fetchData(1);
@@ -204,7 +208,8 @@
   function buildParams(nextPage: number) {
     return filtersToParams(appliedFilters ?? currentFilters(), nextPage, {
       locale: get(localeMode),
-      hiddenGenres: get(hiddenGenres)
+      hiddenGenres: get(hiddenGenres),
+      requireTranslation: get(hideUntranslated) ? get(translationPreference) : undefined
     });
   }
 
@@ -936,6 +941,11 @@
         </small>
       </label>
 
+      <label class="check-row">
+        <input type="checkbox" bind:checked={$hideUntranslated} />
+        {tr(locale, 'Ховати назви без цього перекладу', 'Hide titles without this translation')}
+      </label>
+
       <fieldset class="hidden-genres">
         <legend>{tr(locale, 'Не показувати', 'Hide genres')}</legend>
         <div class="genre-toggles">
@@ -1261,6 +1271,21 @@
   /* Values read lighter than their labels, as in the rest of the app's fields. */
   .filters label .input {
     font-weight: 500;
+  }
+
+  .filters .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--text);
+  }
+
+  .check-row input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--primary);
   }
 
   .row {

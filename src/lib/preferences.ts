@@ -10,6 +10,7 @@ export const THEME_STORAGE_KEY = 'pet-theme-mode';
 export const LOCALE_STORAGE_KEY = 'pet-locale-mode';
 export const HIDDEN_GENRES_STORAGE_KEY = 'pet-hidden-genres';
 export const TRANSLATION_STORAGE_KEY = 'pet-translation-language';
+export const HIDE_UNTRANSLATED_STORAGE_KEY = 'pet-hide-untranslated';
 
 const isBrowser = () => typeof window !== 'undefined';
 
@@ -47,6 +48,11 @@ export const translationPreference = writable<string>(
   parseTranslationLanguage(isBrowser() ? readStorage(TRANSLATION_STORAGE_KEY) : null)
 );
 
+/** Leave out titles without a translation in `translationPreference` instead of flagging them. */
+export const hideUntranslated = writable<boolean>(
+  isBrowser() && readStorage(HIDE_UNTRANSLATED_STORAGE_KEY) === '1'
+);
+
 let initialized = false;
 
 export function initializePreferences() {
@@ -68,4 +74,7 @@ export function initializePreferences() {
 
   hiddenGenres.subscribe((keys) => writeStorage(HIDDEN_GENRES_STORAGE_KEY, keys.join(',')));
   translationPreference.subscribe((code) => writeStorage(TRANSLATION_STORAGE_KEY, code));
+  hideUntranslated.subscribe((hide) =>
+    writeStorage(HIDE_UNTRANSLATED_STORAGE_KEY, hide ? '1' : '')
+  );
 }

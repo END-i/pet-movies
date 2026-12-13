@@ -3,7 +3,8 @@ import {
   certificationToAge,
   normalizeAgeFilter,
   pickAgeRating,
-  usCertificationForFilter
+  usCertificationForFilter,
+  usTvCertificationsForFilter
 } from '../../src/lib/ageRating';
 
 describe('certificationToAge', () => {
@@ -69,6 +70,17 @@ describe('age filter', () => {
     expect(usCertificationForFilter('18')).toBe('NC-17');
     expect(usCertificationForFilter('')).toBeUndefined();
     expect(usCertificationForFilter('bogus')).toBeUndefined();
+  });
+
+  it('gives series the US TV ratings up to the selected age', () => {
+    expect(usTvCertificationsForFilter('0')).toBe('TV-Y|TV-G');
+    expect(usTvCertificationsForFilter('6')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
+    expect(usTvCertificationsForFilter('12')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
+    expect(usTvCertificationsForFilter('16')).toBe('TV-Y|TV-Y7|TV-G|TV-PG|TV-14');
+    expect(usTvCertificationsForFilter('18')).toBe('TV-Y|TV-Y7|TV-G|TV-PG|TV-14|TV-MA');
+    expect(usTvCertificationsForFilter('PG-13')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
+    expect(usTvCertificationsForFilter('')).toBeUndefined();
+    expect(usTvCertificationsForFilter('bogus')).toBeUndefined();
   });
 
   it('keeps old links with US letters working', () => {
