@@ -6,7 +6,7 @@ import { SORTS } from './discover';
 
 // Catalog filters, presets and their URL form; the page component only holds the state.
 
-export type Category = '' | 'all' | 'movie' | 'cartoon' | 'tv';
+export type Category = '' | 'all' | 'movie' | 'cartoon' | 'tv' | 'cartoonTv';
 
 export interface DiscoverPayload {
   page: number;
@@ -32,7 +32,8 @@ export const categoryOptions: Array<{ value: Exclude<Category, ''>; uk: string; 
   { value: 'all', uk: 'Усе', en: 'All' },
   { value: 'movie', uk: 'Фільми', en: 'Movies' },
   { value: 'cartoon', uk: 'Мультфільми', en: 'Cartoons' },
-  { value: 'tv', uk: 'Серіали', en: 'TV series' }
+  { value: 'tv', uk: 'Серіали', en: 'TV series' },
+  { value: 'cartoonTv', uk: 'Мультсеріали', en: 'Animated series' }
 ];
 
 export const presetOptions: Array<{ value: Exclude<FilterPreset, ''>; uk: string; en: string }> = [
@@ -64,7 +65,6 @@ export const tvGenres = [
   { id: '18', uk: 'Драма', en: 'Drama' },
   { id: '9648', uk: 'Містика', en: 'Mystery' },
   { id: '10765', uk: 'Фантастика і фентезі', en: 'Sci-Fi & fantasy' },
-  { id: '16', uk: 'Анімація', en: 'Animation' },
   { id: '10751', uk: 'Сімейний', en: 'Family' },
   { id: '10762', uk: 'Дитячий', en: 'Kids' }
 ];
@@ -380,7 +380,7 @@ export function shareableSearch(params: URLSearchParams): string {
   return shared.toString();
 }
 
-const CATEGORIES: Category[] = ['all', 'movie', 'cartoon', 'tv'];
+const CATEGORIES: Category[] = ['all', 'movie', 'cartoon', 'tv', 'cartoonTv'];
 
 /** Restores filters from a shared URL; unknown or missing values keep `current`. */
 export function filtersFromParams(

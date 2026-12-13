@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { makeImageUrl, tmdbRequest, TMDB_DEBUG, TMDB_TTL } from '../../../../lib/tmdb';
 import type { MediaType, MovieDetails } from '../../../../lib/types';
-import { pickAgeRating } from '../../../../lib/ageRating';
+import { certificationsFromTmdb, pickAgeRating } from '../../../../lib/ageRating';
 import { countryName, tmdbLanguage } from '../../../../lib/i18n';
 import {
   isoDate,
@@ -59,18 +59,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       { ttlMs: TMDB_TTL.entity }
     );
 
-    const certifications =
-      mediaType === 'movie'
-        ? (data.release_dates?.results ?? []).map((entry) => ({
-            country: entry.iso_3166_1,
-            rating:
-              (entry.release_dates ?? []).map((date) => date.certification ?? '').find(Boolean) ??
-              ''
-          }))
-        : (data.content_ratings?.results ?? []).map((entry) => ({
-            country: entry.iso_3166_1,
-            rating: entry.rating ?? ''
-          }));
+    const certifications = certificationsFromTmdb(mediaType, data);
 
     const ukTranslation = (data.translations?.translations ?? []).find(
       (translation) => translation.iso_639_1 === 'uk'

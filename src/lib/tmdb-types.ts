@@ -66,6 +66,8 @@ export interface TmdbDiscoverResponse {
 
 export interface TmdbEntityDetails extends TmdbSeriesFields {
   title?: string;
+  adult?: boolean;
+  content_ratings?: { results?: Array<{ iso_3166_1: string; rating?: string }> };
   name?: string;
   overview?: string;
   genres?: Array<{ name: string }>;

@@ -7,15 +7,6 @@ export interface Certification {
 export const AGE_STEPS = ['0', '6', '12', '16', '18'] as const;
 export type AgeStep = (typeof AGE_STEPS)[number];
 
-// TMDB `discover` filters only by one country's certification; US data is the most complete.
-const US_CERTIFICATION_FOR_AGE: Record<AgeStep, string> = {
-  '0': 'G',
-  '6': 'PG',
-  '12': 'PG-13',
-  '16': 'R',
-  '18': 'NC-17'
-};
-
 // Letter ratings mapped onto the age scale (rounded to the nearest step).
 const LETTER_RATINGS: Record<string, Record<string, AgeStep>> = {
   US: {
@@ -72,19 +63,6 @@ export function pickAgeRating(certifications: Certification[], adult = false): s
   return adult ? '18+' : '';
 }
 
-/**
- * Catalog filter value → US certification for `certification.lte`. Accepts the age steps and,
- * for old shared links, the US letters used before.
- */
-export function usCertificationForFilter(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  if ((AGE_STEPS as readonly string[]).includes(trimmed)) {
-    return US_CERTIFICATION_FOR_AGE[trimmed as AgeStep];
-  }
-  return Object.values(US_CERTIFICATION_FOR_AGE).includes(trimmed) ? trimmed : undefined;
-}
-
 /** Normalises a filter value from the URL to an age step ('' for any). */
 export function normalizeAgeFilter(value: string | null | undefined): AgeStep | '' {
   const trimmed = (value ?? '').trim();
@@ -92,17 +70,41 @@ export function normalizeAgeFilter(value: string | null | undefined): AgeStep | 
   return certificationToAge('US', trimmed) ?? '';
 }
 
-// US TV ratings in TMDB's order; each maps onto the age scale through `LETTER_RATINGS.US`.
-const US_TV_CERTIFICATIONS = ['TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'];
+/** Catalog filter value → German FSK rating for `certification.lte` (DE uses the age steps). */
+export function germanCertificationForFilter(value: string): AgeStep | undefined {
+  return normalizeAgeFilter(value) || undefined;
+}
+
+interface TmdbRatings {
+  release_dates?: {
+    results?: Array<{ iso_3166_1?: string; release_dates?: Array<{ certification?: string }> }>;
+  };
+  content_ratings?: { results?: Array<{ iso_3166_1: string; rating?: string }> };
+}
+
+/** Per-country ratings from a TMDB movie (`release_dates`) or series (`content_ratings`). */
+export function certificationsFromTmdb(
+  mediaType: 'movie' | 'tv',
+  data: TmdbRatings
+): Certification[] {
+  return mediaType === 'movie'
+    ? (data.release_dates?.results ?? []).map((entry) => ({
+        country: entry.iso_3166_1 ?? '',
+        rating:
+          (entry.release_dates ?? []).map((date) => date.certification ?? '').find(Boolean) ?? ''
+      }))
+    : (data.content_ratings?.results ?? []).map((entry) => ({
+        country: entry.iso_3166_1,
+        rating: entry.rating ?? ''
+      }));
+}
 
 /**
- * Catalog filter value → US TV ratings that fit it, joined for TMDB's `certification` ("or").
- * A list, not `certification.lte`: in TMDB's order TV-Y7 (6+) comes before TV-G (0+).
+ * Is the shown label ("12+") above the age filter? TMDB filters by US ratings only, while the
+ * label prefers Ukrainian, German and British ones: a US 6+ title can be labelled 12+.
  */
-export function usTvCertificationsForFilter(value: string): string | undefined {
-  const age = normalizeAgeFilter(value);
-  if (!age) return undefined;
-  return US_TV_CERTIFICATIONS.filter(
-    (rating) => Number(LETTER_RATINGS.US[rating]) <= Number(age)
-  ).join('|');
+export function ageAboveFilter(label: string | undefined, filter: string): boolean {
+  const limit = normalizeAgeFilter(filter);
+  const age = /^(\d+)\+$/.exec(label ?? '');
+  return Boolean(limit && age && Number(age[1]) > Number(limit));
 }

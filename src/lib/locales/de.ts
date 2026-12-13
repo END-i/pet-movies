@@ -13,7 +13,6 @@ const de: Record<string, string> = {
   All: 'Alle',
   'All movies': 'Alle Filme',
   'All time': 'Alle Zeiten',
-  Animation: 'Animation',
   Announced: 'Angekündigt',
   Any: 'Beliebig',
   'Any genre': 'Jedes Genre',
@@ -252,6 +251,7 @@ const de: Record<string, string> = {
   'Top box office (movies)': 'Umsatzstärkste (Filme)',
   'In “All” box office lists movies only: series have none':
     'In „Alle“ zeigt das Einspielergebnis nur Filme: Serien haben keins',
+  'Animated series': 'Animationsserien',
   Kids: 'Kinder',
   'Hide titles without this translation': 'Titel ohne diese Übersetzung ausblenden',
   Random: 'Zufällig',

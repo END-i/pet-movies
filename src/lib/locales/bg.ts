@@ -13,7 +13,6 @@ const bg: Record<string, string> = {
   All: 'Всички',
   'All movies': 'Всички филми',
   'All time': 'За всички времена',
-  Animation: 'Анимация',
   Announced: 'Обявен',
   Any: 'Всякакъв',
   'Any genre': 'Всеки жанр',
@@ -252,6 +251,7 @@ const bg: Record<string, string> = {
   'Top box office (movies)': 'Най-касови (филми)',
   'In “All” box office lists movies only: series have none':
     'В „Всички“ по приходи се показват само филми: сериалите нямат такива',
+  'Animated series': 'Анимационни сериали',
   Kids: 'Детски',
   'Hide titles without this translation': 'Скрий заглавията без този превод',
   Random: 'Случайно',

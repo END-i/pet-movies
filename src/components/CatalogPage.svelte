@@ -95,7 +95,8 @@
   let suggestOpen = $state(false);
   let suggestActive = $state(-1);
 
-  let genreOptions = $derived(category === 'tv' ? tvGenres : movieGenres);
+  let seriesCategory = $derived(category === 'tv' || category === 'cartoonTv');
+  let genreOptions = $derived(seriesCategory ? tvGenres : movieGenres);
   let paginationTokens = $derived(buildPaginationTokens(page, totalPages));
   let activeFilterCount = $derived(
     countActiveFilters(currentFilters(), $hiddenGenres.length, $hideUntranslated)
@@ -797,7 +798,7 @@
               'In “All” box office lists movies only: series have none'
             )}</small
           >
-        {:else if sortBy === 'revenue.desc' && category === 'tv'}
+        {:else if sortBy === 'revenue.desc' && seriesCategory}
           <small class="hint"
             >{tr(
               locale,

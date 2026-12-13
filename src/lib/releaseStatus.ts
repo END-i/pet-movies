@@ -13,7 +13,10 @@ export interface ReleaseDates {
 }
 
 export interface TmdbReleaseDates {
-  results?: Array<{ release_dates?: Array<{ type?: number; release_date?: string }> }>;
+  results?: Array<{
+    iso_3166_1?: string;
+    release_dates?: Array<{ type?: number; release_date?: string; certification?: string }>;
+  }>;
 }
 
 // TMDB release types: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 TV.

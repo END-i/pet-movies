@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ageAboveFilter,
+  certificationsFromTmdb,
   certificationToAge,
   normalizeAgeFilter,
   pickAgeRating,
-  usCertificationForFilter,
-  usTvCertificationsForFilter
+  germanCertificationForFilter
 } from '../../src/lib/ageRating';
 
 describe('certificationToAge', () => {
@@ -64,30 +65,50 @@ describe('pickAgeRating', () => {
 });
 
 describe('age filter', () => {
-  it('converts the selected age to a US certification for TMDB', () => {
-    expect(usCertificationForFilter('0')).toBe('G');
-    expect(usCertificationForFilter('12')).toBe('PG-13');
-    expect(usCertificationForFilter('18')).toBe('NC-17');
-    expect(usCertificationForFilter('')).toBeUndefined();
-    expect(usCertificationForFilter('bogus')).toBeUndefined();
-  });
-
-  it('gives series the US TV ratings up to the selected age', () => {
-    expect(usTvCertificationsForFilter('0')).toBe('TV-Y|TV-G');
-    expect(usTvCertificationsForFilter('6')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
-    expect(usTvCertificationsForFilter('12')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
-    expect(usTvCertificationsForFilter('16')).toBe('TV-Y|TV-Y7|TV-G|TV-PG|TV-14');
-    expect(usTvCertificationsForFilter('18')).toBe('TV-Y|TV-Y7|TV-G|TV-PG|TV-14|TV-MA');
-    expect(usTvCertificationsForFilter('PG-13')).toBe('TV-Y|TV-Y7|TV-G|TV-PG');
-    expect(usTvCertificationsForFilter('')).toBeUndefined();
-    expect(usTvCertificationsForFilter('bogus')).toBeUndefined();
+  it('gives TMDB the German rating for the selected age', () => {
+    expect(germanCertificationForFilter('6')).toBe('6');
+    expect(germanCertificationForFilter('PG-13')).toBe('12');
+    expect(germanCertificationForFilter('')).toBeUndefined();
+    expect(germanCertificationForFilter('bogus')).toBeUndefined();
   });
 
   it('keeps old links with US letters working', () => {
-    expect(usCertificationForFilter('PG')).toBe('PG');
     expect(normalizeAgeFilter('PG-13')).toBe('12');
     expect(normalizeAgeFilter('R')).toBe('16');
     expect(normalizeAgeFilter('16')).toBe('16');
     expect(normalizeAgeFilter(null)).toBe('');
+  });
+});
+
+describe('age label vs filter', () => {
+  it('reads ratings from movie release dates and series content ratings', () => {
+    expect(
+      certificationsFromTmdb('movie', {
+        release_dates: {
+          results: [
+            { iso_3166_1: 'DE', release_dates: [{ certification: '' }, { certification: '12' }] }
+          ]
+        }
+      })
+    ).toEqual([{ country: 'DE', rating: '12' }]);
+    expect(
+      certificationsFromTmdb('tv', {
+        content_ratings: { results: [{ iso_3166_1: 'US', rating: 'TV-Y7' }, { iso_3166_1: 'DE' }] }
+      })
+    ).toEqual([
+      { country: 'US', rating: 'TV-Y7' },
+      { country: 'DE', rating: '' }
+    ]);
+    expect(certificationsFromTmdb('tv', {})).toEqual([]);
+  });
+
+  it('drops a title whose shown label is above the selected age', () => {
+    expect(ageAboveFilter('12+', '6')).toBe(true);
+    expect(ageAboveFilter('6+', '6')).toBe(false);
+    expect(ageAboveFilter('0+', '6')).toBe(false);
+    expect(ageAboveFilter('', '6')).toBe(false);
+    expect(ageAboveFilter(undefined, '6')).toBe(false);
+    expect(ageAboveFilter('18+', '')).toBe(false);
+    expect(ageAboveFilter('16+', 'PG-13')).toBe(true);
   });
 });

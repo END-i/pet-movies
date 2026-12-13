@@ -155,10 +155,17 @@ test('category chips switch the category', async ({ page }) => {
   const { discoverRequests } = await mockApi(page);
   await gotoHydrated(page, '/');
 
-  const seriesChip = page.getByRole('button', { name: 'Серіали' });
+  const seriesChip = page.getByRole('button', { name: 'Серіали', exact: true });
   await seriesChip.click();
   await expect(seriesChip).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('category')).toBe('tv');
+
+  // Animated series are a category of their own, as cartoons are for movies.
+  const animatedChip = page.getByRole('button', { name: 'Мультсеріали' });
+  await animatedChip.click();
+  await expect(animatedChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(seriesChip).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('category')).toBe('cartoonTv');
 });
 
 test('filters open in a sheet and apply with an active-filter badge', async ({ page }) => {

@@ -15,7 +15,12 @@ import {
 } from '../../lib/discover';
 import { countryName, tmdbLanguage } from '../../lib/i18n';
 import { lacksTranslation, parseTranslationLanguage } from '../../lib/translations';
-import { usCertificationForFilter, usTvCertificationsForFilter } from '../../lib/ageRating';
+import {
+  ageAboveFilter,
+  certificationsFromTmdb,
+  pickAgeRating,
+  germanCertificationForFilter
+} from '../../lib/ageRating';
 import { hiddenGenreIds, isGenreAllowed, parseHiddenGenres } from '../../lib/genres';
 import {
   isoDate,
@@ -41,6 +46,7 @@ interface Enrichment {
   translations: string[];
   releaseDates: ReleaseDates;
   series: SeriesInfo | null;
+  ageRating: string;
 }
 
 // Each catalog page needs details for up to 20 titles; they change rarely, so keep them half a day.
@@ -59,7 +65,9 @@ async function loadEnrichment(
       `/${mediaType}/${id}`,
       {
         append_to_response:
-          mediaType === 'movie' ? 'credits,translations,release_dates' : 'credits,translations',
+          mediaType === 'movie'
+            ? 'credits,translations,release_dates'
+            : 'credits,translations,content_ratings',
         language
       },
       { ttlMs: 0 }
@@ -92,7 +100,8 @@ async function loadEnrichment(
       ),
       translations: translatedLanguages(details.translations?.translations),
       releaseDates: summarizeReleaseDates(details.release_dates),
-      series: mediaType === 'tv' ? summarizeSeries(details) : null
+      series: mediaType === 'tv' ? summarizeSeries(details) : null,
+      ageRating: pickAgeRating(certificationsFromTmdb(mediaType, details), Boolean(details.adult))
     };
   });
 }
@@ -100,7 +109,8 @@ async function loadEnrichment(
 const CATEGORY_TO_CONFIG: Record<string, { mediaType: MediaType; forceAnimation: boolean }> = {
   movie: { mediaType: 'movie', forceAnimation: false },
   cartoon: { mediaType: 'movie', forceAnimation: true },
-  tv: { mediaType: 'tv', forceAnimation: false }
+  tv: { mediaType: 'tv', forceAnimation: false },
+  cartoonTv: { mediaType: 'tv', forceAnimation: true }
 };
 
 async function loadByConfig(args: {
@@ -158,25 +168,27 @@ async function loadByConfig(args: {
     discoverParams.query = query;
   }
 
+  // German FSK ratings: the same 0/6/12/16/18 steps as the filter, used for movies and series
+  // alike, and the country the age label falls back to most often (UA ratings are rare).
+  const certification = germanCertificationForFilter(ageRating);
+  discoverParams.certification_country = certification ? 'DE' : undefined;
+  discoverParams['certification.lte'] = certification;
+
   if (categoryConfig.mediaType === 'movie') {
     discoverParams.primary_release_year = year || undefined;
     discoverParams['primary_release_date.gte'] = releaseDateGte || undefined;
     discoverParams['primary_release_date.lte'] = releaseDateLte || undefined;
-    const certification = usCertificationForFilter(ageRating);
-    discoverParams.certification_country = certification ? 'US' : undefined;
-    discoverParams['certification.lte'] = certification;
     discoverParams.without_genres =
       [categoryConfig.forceAnimation ? undefined : 16, ...hiddenIds].filter(Boolean).join(',') ||
       undefined;
   } else {
-    discoverParams.without_genres = hiddenIds.join(',') || undefined;
+    // Like movies: animated series have their own category.
+    discoverParams.without_genres =
+      [categoryConfig.forceAnimation ? undefined : 16, ...hiddenIds].filter(Boolean).join(',') ||
+      undefined;
     discoverParams.first_air_date_year = year || undefined;
     discoverParams['first_air_date.gte'] = releaseDateGte || undefined;
     discoverParams['first_air_date.lte'] = releaseDateLte || undefined;
-    // Series are rated on the US TV scale (TV-Y … TV-MA), not the movie one.
-    const tvCertifications = usTvCertificationsForFilter(ageRating);
-    discoverParams.certification_country = tvCertifications ? 'US' : undefined;
-    discoverParams.certification = tvCertifications;
   }
 
   const endpoint = query
@@ -234,6 +246,7 @@ async function loadByConfig(args: {
           genres: details.genres,
           release: releaseOf(item, details.releaseDates ?? {}),
           series: details.series ?? null,
+          ageRating: details.ageRating,
           overview: localizedOverview || '',
           voteAverage: item.vote_average,
           voteCount: item.vote_count
@@ -336,11 +349,13 @@ export const GET: APIRoute = async ({ url }) => {
 
     // Like countries, translations are known only per title: a page may come out shorter.
     const filtered = excludeCountries(mergedResults, excludedCountries).filter(
-      (item) => !requireTranslation || !lacksTranslation(item, requireTranslation)
+      (item) =>
+        (!requireTranslation || !lacksTranslation(item, requireTranslation)) &&
+        !ageAboveFilter(item.ageRating, ageRating)
     );
     const limitedResults = filtered
       .slice(0, limit)
-      .map(({ countryCodes: _codes, ...item }) => item);
+      .map(({ countryCodes: _codes, ageRating: _age, ...item }) => item);
 
     const backendPayload = {
       page,

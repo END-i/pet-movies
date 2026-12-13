@@ -17,6 +17,8 @@ export interface CatalogItem {
   countries: string[];
   /** ISO 3166-1 codes (production + origin countries), used for country filtering. */
   countryCodes?: string[];
+  /** Server-only: the label the details page shows ("12+"), for the age filter. */
+  ageRating?: string;
   actors: string[];
   genres: string[];
   overview: string;

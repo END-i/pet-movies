@@ -13,6 +13,7 @@ import {
   presetFilters,
   releaseRange,
   shareableSearch,
+  tvGenres,
   tagsLink
 } from '../../src/lib/catalog';
 
@@ -193,6 +194,14 @@ describe('themes', () => {
       minVotes: DEFAULT_MIN_VOTES
     });
     expect(countActiveFilters(heists, 0)).toBe(0);
+  });
+
+  it('animated series come back from a link as their own category', () => {
+    const params = new URLSearchParams({ category: 'cartoonTv' });
+    expect(filtersFromParams(params, defaultFilters(today), today).filters.category).toBe(
+      'cartoonTv'
+    );
+    expect(tvGenres.map((genre) => genre.id)).not.toContain('16');
   });
 
   it('a theme keeps filters the viewer set by hand', () => {
