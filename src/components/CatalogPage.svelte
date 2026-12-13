@@ -35,6 +35,7 @@
     presetOptions,
     releaseRange,
     shareableSearch,
+    MOODS,
     THEMES,
     tvGenres,
     voteOptions,
@@ -533,6 +534,19 @@
         onclick={() => applyPreset(option.value)}
       >
         {tr(locale, option.uk, option.en)}
+      </button>
+    {/each}
+  </div>
+
+  <div class="chips moods" role="group" aria-label={tr(locale, 'Настрій', 'Mood')}>
+    {#each MOODS as mood (mood.keyword)}
+      <button
+        type="button"
+        class="chip"
+        aria-pressed={keyword === mood.keyword}
+        onclick={() => applyKeyword(mood.keyword)}
+      >
+        {tr(locale, mood.uk, mood.en)}
       </button>
     {/each}
   </div>

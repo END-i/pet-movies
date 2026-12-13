@@ -143,12 +143,35 @@ export const THEMES: Theme[] = [
   { keyword: '9672', uk: 'Реальні історії', en: 'True stories' },
   { keyword: '10391', uk: 'Мафія', en: 'Mafia' },
   { keyword: '7312', uk: 'Подорож дорогою', en: 'Road trips' },
-  { keyword: '6075', uk: 'Спорт', en: 'Sports' },
-  { keyword: '207317', uk: 'Різдво', en: 'Christmas' }
+  { keyword: '6075', uk: 'Спорт', en: 'Sports' }
 ];
 
-// One TMDB tag id, or several joined by commas (titles with all of them, as TMDB reads commas).
-export const KEYWORD_PATTERN = /^\d+(,\d+){0,4}$/;
+/**
+ * Collections by mood: several TMDB keywords joined by "|", so a title needs any one of them.
+ * Ids checked against /search/keyword (13.12.2026). TMDB's own mood tags ("cheerful", "romantic",
+ * "inspirational") are noisy: only those whose top titles fit the mood are used.
+ */
+export const MOODS: Theme[] = [
+  // christmas, santa claus, christmas eve, christmas party, christmas tree, new year
+  // ("new year's eve" is left out: it tags Forrest Gump and The Godfather II for one scene).
+  { keyword: '207317|1991|260365|1441|5570|252123', uk: 'Новорічні свята', en: 'Holidays' },
+  // winter, snow, snowstorm, ski, ice skating
+  { keyword: '1442|10794|3373|195732|157168', uk: 'Зимовий настрій', en: 'Winter mood' },
+  // lighthearted, joyful, cheerful ("amused" is left out: Resident Evil, Die Hard)
+  { keyword: '288816|325832|325782', uk: 'Підняти настрій', en: 'Feel-good' },
+  // suspenseful, tense
+  { keyword: '314730|316832', uk: 'Напружено', en: 'Suspenseful' },
+  // halloween, spooky
+  { keyword: '3335|361281', uk: 'Гелловін', en: 'Halloween' },
+  // summer, summer vacation, beach
+  { keyword: '13088|14714|966', uk: 'Літо', en: 'Summer' },
+  // nostalgia
+  { keyword: '5609', uk: 'Ностальгія', en: 'Nostalgia' }
+];
+
+// One TMDB tag id, several joined by commas (titles with all of them, as TMDB reads commas)
+// or, for moods, by "|" (titles with any of them).
+export const KEYWORD_PATTERN = /^\d+(?:(?:,\d+){0,4}|(?:\|\d+){1,9})$/;
 // Between tag names of a multi-tag search in `keywordName` (TMDB tag names have no "+").
 export const KEYWORD_NAME_SEPARATOR = ' + ';
 
@@ -162,7 +185,7 @@ export function tagsLink(tags: Array<{ id: number; name: string }>): string {
 }
 
 export function findTheme(keyword: string): Theme | undefined {
-  return THEMES.find((theme) => theme.keyword === keyword);
+  return [...MOODS, ...THEMES].find((theme) => theme.keyword === keyword);
 }
 
 export const formatDate = (value: Date) => value.toISOString().slice(0, 10);

@@ -13,6 +13,9 @@ import {
   presetFilters,
   releaseRange,
   shareableSearch,
+  KEYWORD_PATTERN,
+  MOODS,
+  THEMES,
   tvGenres,
   tagsLink
 } from '../../src/lib/catalog';
@@ -194,6 +197,21 @@ describe('themes', () => {
       minVotes: DEFAULT_MIN_VOTES
     });
     expect(countActiveFilters(heists, 0)).toBe(0);
+  });
+
+  it('a mood is a set of tags where any one matches, and comes back from a link', () => {
+    const holidays = MOODS[0].keyword;
+    expect(holidays).toContain('|');
+    expect(KEYWORD_PATTERN.test(holidays)).toBe(true);
+    expect(KEYWORD_PATTERN.test('1,2,3')).toBe(true);
+    expect(KEYWORD_PATTERN.test('1|2,3')).toBe(false);
+    expect(KEYWORD_PATTERN.test('1|')).toBe(false);
+    expect(findTheme(holidays)?.uk).toBe('Новорічні свята');
+    const params = new URLSearchParams({ keyword: holidays });
+    expect(filtersFromParams(params, defaultFilters(today), today).filters.keyword).toBe(holidays);
+    // Every mood and theme has its own id set, so one chip is pressed at a time.
+    const ids = [...MOODS, ...THEMES].map((item) => item.keyword);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('animated series come back from a link as their own category', () => {

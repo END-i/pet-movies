@@ -89,6 +89,30 @@ test('a theme chip shows the catalog on that motif', async ({ page }) => {
   await expect.poll(() => discoverRequests.at(-1)?.searchParams.get('keyword')).toBe('');
 });
 
+test('a mood chip shows titles with any of its tags', async ({ page }) => {
+  const { discoverRequests } = await mockApi(page);
+  await gotoHydrated(page, '/');
+
+  const moods = page.getByRole('group', { name: 'Настрій' });
+  await moods.getByRole('button', { name: 'Зимовий настрій' }).click();
+  await expect(moods.getByRole('button', { name: 'Зимовий настрій' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect
+    .poll(() => discoverRequests.at(-1)?.searchParams.get('keyword'))
+    .toBe('1442|10794|3373|195732|157168');
+
+  // The link keeps the mood: a reload shows the same chip pressed.
+  await page.reload();
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await expect(moods.getByRole('button', { name: 'Зимовий настрій' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expectNoHorizontalScroll(page);
+});
+
 test('a theme after a preset shows the theme, not the preset filters; the sheet names it', async ({
   page
 }) => {
